@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 999purple999
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission under GNU GPL v3 section 7: see LICENSE-EXCEPTIONS.md
+
 """Genera dati di calibrazione deterministici e autorizzati (CC0 / sintesi locale)
 per la quantizzazione INT8 di RNNoise LiteRT.
 

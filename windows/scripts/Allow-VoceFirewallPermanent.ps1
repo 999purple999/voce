@@ -1,3 +1,7 @@
+# Copyright (C) 2026 999purple999
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission under GNU GPL v3 section 7: see LICENSE-EXCEPTIONS.md
+
 # Allow-VoceFirewallPermanent.ps1
 # Crea le regole permanenti Windows Firewall per VOCE Studio confinate alla sottorete locale (LocalSubnet).
 # Copre tutte le build future senza richiedere nuovi prompt firewall quando cambia la cartella di publish.

@@ -1,3 +1,7 @@
+# Copyright (C) 2026 999purple999
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission under GNU GPL v3 section 7: see LICENSE-EXCEPTIONS.md
+
 param(
     [string]$PublishDir = "C:\Users\franc\Documents\github\voce\windows\Voce.Desktop\bin\Release\net10.0-windows10.0.26100.0\win-x64\publish",
     [string]$OutMsix = "C:\Users\franc\Documents\github\voce\windows\dist\Voce.Desktop.msix"

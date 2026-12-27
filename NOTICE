@@ -1,0 +1,118 @@
+VOCE Studio A/V
+Copyright (C) 2026 999purple999
+
+This software is licensed under the GNU General Public License v3.0 or later
+(SPDX-License-Identifier: GPL-3.0-or-later), with an additional permission
+under GPLv3 Section 7 described in LICENSE-EXCEPTIONS.md.
+
+See LICENSE for the full text of the GNU General Public License v3.0.
+See docs/licenze.md for additional Italian-language licensing documentation.
+
+==============================================================================
+Third-Party Components and Attributions
+==============================================================================
+
+--- Android (android/) ---
+
+- Jetpack Compose BOM / Material 3 (2026.06.01)
+  License: Apache-2.0
+  Source: https://developer.android.com/jetpack/compose
+
+- AndroidX Core KTX (1.17.0), Lifecycle (2.9.4), Activity Compose (1.11.0),
+  CameraX (1.6.0)
+  License: Apache-2.0
+  Source: https://developer.android.com/jetpack/androidx
+
+- Kotlin Coroutines Android (1.10.2)
+  License: Apache-2.0
+  Source: https://github.com/Kotlin/kotlinx.coroutines
+
+- ZXing Core (com.google.zxing:core 3.6.0)
+  License: Apache-2.0
+  Source: https://github.com/zxing/zxing
+
+- Google LiteRT (com.google.ai.edge.litert:litert 2.5.0) &
+  LiteRT Qualcomm NPU Runtime (litert-npu-runtime-qualcomm 2.5.0)
+  License: Apache-2.0
+  Source: https://ai.google.dev/edge/litert
+
+- Qualcomm AI Engine Direct / QNN Runtime (com.qualcomm.qti:qnn-runtime 2.53.0)
+  License: Qualcomm AI Hub Model License / Qualcomm Software License
+  Note: Covered by GPLv3 Section 7 Additional Permission in LICENSE-EXCEPTIONS.md.
+  Source: https://softwarecenter.qualcomm.com/api/download/software/licenses/ai_model_hub/v1/LICENSE.pdf
+
+- Bouncy Castle Java (bctls/bcprov/bcpkix-jdk18on 1.87)
+  License: MIT (Bouncy Castle License)
+  Source: https://www.bouncycastle.org/
+
+- Concentus (io.github.jaredmdobson:concentus 1.0.2)
+  License: BSD-3-Clause
+  Source: https://github.com/lostromb/concentus
+
+--- Windows (windows/) ---
+
+- NAudio (3.4.0)
+  License: MIT
+  Source: https://github.com/naudio/NAudio
+
+- BouncyCastle.Cryptography (2.7.0)
+  License: MIT (Bouncy Castle License)
+  Source: https://www.bouncycastle.org/
+
+- Vortice.Direct3D11 / Vortice.D3DCompiler / Vortice.DXGI (3.9.0)
+  License: MIT
+  Source: https://github.com/amerkoleci/Vortice.Windows
+
+- DirectNCore (1.18.0)
+  License: MIT
+  Source: https://github.com/smourier/DirectN
+
+- QRCoder (1.10.0)
+  License: MIT
+  Source: https://github.com/codebude/QRCoder
+
+- Hardcodet.NotifyIcon.Wpf (2.0.1)
+  Copyright (c) 2009 - 2019 Philipp Sumi, 2019 - 2024 Philipp Sumi, Robin Krom, Jan Karger
+  License: MIT
+  Source: https://github.com/hardcodet/wpf-notifyicon
+
+- xUnit (2.9.3) [test only]
+  License: Apache-2.0
+  Source: https://xunit.net/
+
+--- Native Libraries & Submodules (third_party/, windows/native/x64/) ---
+
+- OpenAPV (oapv.dll, oapv_app_dec.exe, oapv_app_enc.exe)
+  Version: v1.1.4.0 (commit c1d5c27c43b38345d9caa4fab23fb77384ec5179)
+  Copyright (c) 2022 Samsung Electronics Co., Ltd.
+  License: BSD-3-Clause (see third_party/openapv/LICENSE)
+  Source: https://github.com/AcademySoftwareFoundation/openapv
+
+- Xiph libopus (opus.dll)
+  Version: v1.5.2 (commit ddbe48383984d56acd9e1ab6a090c54ca6b735a6)
+  Copyright (c) 2001-2023 Xiph.Org, Skype Limited, Octasic, Jean-Marc Valin,
+  Timothy B. Terriberry, CSIRO, Gregory Maxwell, Mark Borgerding,
+  Erik de Castro Lopo, Mozilla, Amazon
+  License: BSD-3-Clause (see third_party/opus/COPYING)
+  Source: https://github.com/xiph/opus
+
+--- Machine Learning & Assets (ml/, windows/Assets/Luts/) ---
+
+- Xiph RNNoise (architecture and exported LiteRT models in android/inference/src/main/assets/models/)
+  Upstream archive SHA-256: 0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37
+  License: BSD-3-Clause (source code); see ml/model_manifest.json and docs/licenze.md.
+  Source: https://github.com/xiph/rnnoise
+
+- VOCE Creative 3D LUTs (windows/Assets/Luts/*.cube, 8 x 65^3 Iridas .cube)
+  Generated locally by scripts/generate_luts.py
+  License: CC0-1.0
+
+--- External Software (NOT Redistributed) ---
+
+- VB-CABLE (VB-Audio Virtual Cable)
+  License: Donationware / Freeware (https://vb-audio.com/Cable/)
+  Not bundled or silently installed.
+
+- FFmpeg libswscale (swscale-9.dll, avutil-60.dll)
+  Loaded optionally at runtime from the user's own OBS Studio installation.
+  Not redistributed by VOCE.

@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 999purple999
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission under GNU GPL v3 section 7: see LICENSE-EXCEPTIONS.md
+
 """Esporta la variante RNNoise con pesi quantizzati INT8 simmetrici (per-tensor,
 calibrati sui range reali dei pesi ufficiali Xiph `rnnoise10Ga_12.pth`) e
 interfaccia I/O FLOAT32 per il confronto diretto su Qualcomm Hexagon HTP V81.

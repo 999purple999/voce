@@ -1,4 +1,8 @@
-﻿param(
+# Copyright (C) 2026 999purple999
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission under GNU GPL v3 section 7: see LICENSE-EXCEPTIONS.md
+
+param(
     [string]$ApkPath = "C:\Users\franc\Documents\github\voce\android\app\build\outputs\apk\debug\app-debug.apk",
     [string]$AndroidRoot = "C:\Users\franc\Documents\github\voce\android"
 )

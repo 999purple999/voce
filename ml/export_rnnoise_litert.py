@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 999purple999
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Additional permission under GNU GPL v3 section 7: see LICENSE-EXCEPTIONS.md
+
 """Esporta i pesi ufficiali Xiph RNNoise (`rnnoise10Ga_12.pth`, SHA-256 verificato)
 in modelli LiteRT (.tflite v3) a forme 100% statiche usando direttamente
 `ai_edge_litert.schema_py_generated` (zero dipendenze pesanti, 100% riproducibile).

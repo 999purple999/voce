@@ -25,6 +25,10 @@ publish/
 *.suo
 *.shm
 *.tmp
+*.dmp
+TestResults/
+**/TestResults/
+windows/dist/
 
 # Local environment / secrets
 local.properties
@@ -35,7 +39,10 @@ local.properties
 *.key
 dtls-identity.bin
 hotspot-profile.bin
+hotspot-owner.bin
+pc-identity.bin
 trusted-peers.bin
+trusted_peers.dat
 
 # OS
 .DS_Store
