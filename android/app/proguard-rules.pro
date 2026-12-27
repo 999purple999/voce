@@ -1,0 +1,4 @@
+# Regole ProGuard per LiteRT e BouncyCastle
+-keep class com.google.ai.edge.litert.** { *; }
+-keep class org.bouncycastle.** { *; }
+-dontwarn org.bouncycastle.**

@@ -1,0 +1,154 @@
+{
+  "source_repo": "https://github.com/xiph/rnnoise",
+  "model_archive_sha256": "0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37",
+  "checkpoint_file": "rnnoise10Ga_12.pth",
+  "checkpoint_epoch": 12,
+  "checkpoint_loss": 0.039594510221779344,
+  "license": "BSD-3-Clause (codice Xiph RNNoise); nota su archivio pesi in docs/licenze.md",
+  "inputs": [
+    {
+      "name": "features",
+      "shape": [
+        1,
+        65
+      ],
+      "dtype": "float32"
+    },
+    {
+      "name": "conv1_state",
+      "shape": [
+        1,
+        130
+      ],
+      "dtype": "float32"
+    },
+    {
+      "name": "conv2_state",
+      "shape": [
+        1,
+        256
+      ],
+      "dtype": "float32"
+    },
+    {
+      "name": "gru1_state",
+      "shape": [
+        1,
+        384
+      ],
+      "dtype": "float32"
+    },
+    {
+      "name": "gru2_state",
+      "shape": [
+        1,
+        384
+      ],
+      "dtype": "float32"
+    },
+    {
+      "name": "gru3_state",
+      "shape": [
+        1,
+        384
+      ],
+      "dtype": "float32"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "gains",
+      "shape": [
+        1,
+        32
+      ],
+      "dtype": "float32"
+    },
+    {
+      "name": "vad",
+      "shape": [
+        1,
+        1
+      ],
+      "dtype": "float32"
+    },
+    {
+      "name": "conv1_state_out",
+      "shape": [
+        1,
+        130
+      ],
+      "dtype": "float32"
+    },
+    {
+      "name": "conv2_state_out",
+      "shape": [
+        1,
+        256
+      ],
+      "dtype": "float32"
+    },
+    {
+      "name": "gru1_state_out",
+      "shape": [
+        1,
+        384
+      ],
+      "dtype": "float32"
+    },
+    {
+      "name": "gru2_state_out",
+      "shape": [
+        1,
+        384
+      ],
+      "dtype": "float32"
+    },
+    {
+      "name": "gru3_state_out",
+      "shape": [
+        1,
+        384
+      ],
+      "dtype": "float32"
+    }
+  ],
+  "artifacts": {
+    "rnnoise_fp32.tflite": {
+      "size_bytes": 11552180,
+      "sha256": "f809a52f8a436c81196250d10ca8f94b2a30c6a1a3571ba6474ae7d8cbb0acbd",
+      "parity": {
+        "frames_tested": 200,
+        "gains_max_abs_err": 9.238719940185547e-07,
+        "gains_rmse": 4.4157101086739203e-08,
+        "gains_corr": 0.9999999999997177,
+        "vad_max_abs_err": 1.1026859283447266e-06,
+        "vad_rmse": 1.5523633578595764e-07
+      }
+    },
+    "rnnoise_fp16.tflite": {
+      "size_bytes": 5798588,
+      "sha256": "e39da90728f9b4bbcb209409930e004e4d2d4c59b11602b81067da4671be7218",
+      "parity": {
+        "frames_tested": 200,
+        "gains_max_abs_err": 0.0006951689720153809,
+        "gains_rmse": 2.6416051696287468e-05,
+        "gains_corr": 0.99999989968191,
+        "vad_max_abs_err": 0.00048601627349853516,
+        "vad_rmse": 6.752829358447343e-05
+      }
+    },
+    "rnnoise_int8.tflite": {
+      "size_bytes": 2921672,
+      "sha256": "f0c90b4f60dc844799a7932340fe6de5ab5a7dd2c1f4a48da08610f06042aaa4",
+      "parity": {
+        "frames_tested": 200,
+        "gains_max_abs_err": 0.21585281193256378,
+        "gains_rmse": 0.008695731870830059,
+        "gains_corr": 0.9905158438338809,
+        "vad_max_abs_err": 0.12778747081756592,
+        "vad_rmse": 0.01846274547278881
+      }
+    }
+  }
+}

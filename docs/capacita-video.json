@@ -1,0 +1,316 @@
+{
+  "model": "25102PCBEG",
+  "device": "myron",
+  "sdkInt": 37,
+  "buildIncremental": "OS4.0.3.0.XPMEUXM",
+  "nativeLogStatus": "unavailable_public_api",
+  "lenses": [
+    {
+      "cameraId": "0",
+      "isLogical": true,
+      "physicalIds": [
+        "2",
+        "3",
+        "4"
+      ],
+      "facing": "back",
+      "sensorOrientationDeg": 90,
+      "focalLengthsMm": [
+        6.62
+      ],
+      "timestampSource": "REALTIME",
+      "hasFlash": true,
+      "supportsManualSensor": true,
+      "supportsHlg10": true,
+      "nativeLogAvailable": false,
+      "supportedOutputSizes": [
+        "3840x2160",
+        "1920x1080",
+        "1280x720"
+      ],
+      "aeFpsRanges": [
+        "[15,15]",
+        "[24,24]",
+        "[12,30]",
+        "[30,30]",
+        "[12,60]",
+        "[60,60]"
+      ],
+      "minFrameDuration1080pNs": 16666666,
+      "minFrameDuration4kNs": 33333333,
+      "isoRange": "64-4079",
+      "exposureTimeRangeNs": "25641-1000000000",
+      "minFocusDistanceDiopters": 10,
+      "hasOis": true,
+      "hasVideoStabilization": true,
+      "hasOisStatisticsData": false,
+      "activeArraySize": "4096x3072",
+      "pixelArraySize": "4096x3072",
+      "preCorrectionArraySize": "4096x3072",
+      "physicalSizeMm": "9.805824x7.354368",
+      "maxResolutionArraySize": null,
+      "supportsUltraHighRes": false,
+      "horizontalFovDeg": 73.04886627197266,
+      "verticalFovDeg": 58.101356506347656
+    },
+    {
+      "cameraId": "2",
+      "isLogical": false,
+      "physicalIds": [],
+      "facing": "back",
+      "sensorOrientationDeg": 90,
+      "focalLengthsMm": [
+        6.62
+      ],
+      "timestampSource": "REALTIME",
+      "hasFlash": true,
+      "supportsManualSensor": true,
+      "supportsHlg10": true,
+      "nativeLogAvailable": false,
+      "supportedOutputSizes": [
+        "3840x2160",
+        "1920x1080",
+        "1280x720"
+      ],
+      "aeFpsRanges": [
+        "[15,15]",
+        "[24,24]",
+        "[12,30]",
+        "[30,30]",
+        "[12,60]",
+        "[60,60]"
+      ],
+      "minFrameDuration1080pNs": 16666666,
+      "minFrameDuration4kNs": 33333333,
+      "isoRange": "64-4079",
+      "exposureTimeRangeNs": "20002-1000000000",
+      "minFocusDistanceDiopters": 10,
+      "hasOis": true,
+      "hasVideoStabilization": true,
+      "hasOisStatisticsData": false,
+      "activeArraySize": "4096x3072",
+      "pixelArraySize": "4096x3072",
+      "preCorrectionArraySize": "4096x3072",
+      "physicalSizeMm": "9.805824x7.354368",
+      "maxResolutionArraySize": null,
+      "supportsUltraHighRes": false,
+      "horizontalFovDeg": 73.04886627197266,
+      "verticalFovDeg": 58.101356506347656
+    },
+    {
+      "cameraId": "3",
+      "isLogical": false,
+      "physicalIds": [],
+      "facing": "back",
+      "sensorOrientationDeg": 90,
+      "focalLengthsMm": [
+        2.61
+      ],
+      "timestampSource": "REALTIME",
+      "hasFlash": true,
+      "supportsManualSensor": true,
+      "supportsHlg10": true,
+      "nativeLogAvailable": false,
+      "supportedOutputSizes": [
+        "3840x2160",
+        "1920x1080",
+        "1280x720"
+      ],
+      "aeFpsRanges": [
+        "[10,10]",
+        "[10,12]",
+        "[12,12]",
+        "[15,15]",
+        "[24,24]",
+        "[10,30]",
+        "[30,30]",
+        "[10,60]",
+        "[60,60]"
+      ],
+      "minFrameDuration1080pNs": 16666666,
+      "minFrameDuration4kNs": 33333333,
+      "isoRange": "50-800",
+      "exposureTimeRangeNs": "25641-1000000000",
+      "minFocusDistanceDiopters": 0,
+      "hasOis": false,
+      "hasVideoStabilization": true,
+      "hasOisStatisticsData": false,
+      "activeArraySize": "4096x3072",
+      "pixelArraySize": "4096x3072",
+      "preCorrectionArraySize": "4096x3072",
+      "physicalSizeMm": "5.013504x3.760128",
+      "maxResolutionArraySize": null,
+      "supportsUltraHighRes": false,
+      "horizontalFovDeg": 87.68804168701172,
+      "verticalFovDeg": 71.53275299072266
+    },
+    {
+      "cameraId": "4",
+      "isLogical": false,
+      "physicalIds": [],
+      "facing": "back",
+      "sensorOrientationDeg": 90,
+      "focalLengthsMm": [
+        17.27
+      ],
+      "timestampSource": "REALTIME",
+      "hasFlash": true,
+      "supportsManualSensor": true,
+      "supportsHlg10": true,
+      "nativeLogAvailable": false,
+      "supportedOutputSizes": [
+        "3840x2160",
+        "1920x1080",
+        "1280x720"
+      ],
+      "aeFpsRanges": [
+        "[14,15]",
+        "[15,15]",
+        "[24,24]",
+        "[14,30]",
+        "[30,30]",
+        "[14,60]",
+        "[60,60]"
+      ],
+      "minFrameDuration1080pNs": 16666666,
+      "minFrameDuration4kNs": 33333333,
+      "isoRange": "25-4000",
+      "exposureTimeRangeNs": "20807-1000000000",
+      "minFocusDistanceDiopters": 3.3333332538604736,
+      "hasOis": true,
+      "hasVideoStabilization": true,
+      "hasOisStatisticsData": false,
+      "activeArraySize": "4096x3072",
+      "pixelArraySize": "4096x3072",
+      "preCorrectionArraySize": "4096x3072",
+      "physicalSizeMm": "5.24288x3.93216",
+      "maxResolutionArraySize": null,
+      "supportsUltraHighRes": false,
+      "horizontalFovDeg": 17.262256622314453,
+      "verticalFovDeg": 12.98959732055664
+    },
+    {
+      "cameraId": "1",
+      "isLogical": true,
+      "physicalIds": [],
+      "facing": "front",
+      "sensorOrientationDeg": 270,
+      "focalLengthsMm": [
+        2.46
+      ],
+      "timestampSource": "REALTIME",
+      "hasFlash": false,
+      "supportsManualSensor": true,
+      "supportsHlg10": true,
+      "nativeLogAvailable": false,
+      "supportedOutputSizes": [
+        "1920x1080",
+        "1280x720"
+      ],
+      "aeFpsRanges": [
+        "[10,10]",
+        "[15,15]",
+        "[24,24]",
+        "[10,30]",
+        "[30,30]",
+        "[10,60]",
+        "[60,60]"
+      ],
+      "minFrameDuration1080pNs": 33333333,
+      "minFrameDuration4kNs": 0,
+      "isoRange": "56-3100",
+      "exposureTimeRangeNs": "47281-463475177",
+      "minFocusDistanceDiopters": 0,
+      "hasOis": false,
+      "hasVideoStabilization": true,
+      "hasOisStatisticsData": false,
+      "activeArraySize": "3264x2448",
+      "pixelArraySize": "3264x2448",
+      "preCorrectionArraySize": "3264x2448",
+      "physicalSizeMm": "3.995136x2.996352",
+      "maxResolutionArraySize": null,
+      "supportsUltraHighRes": false,
+      "horizontalFovDeg": 78.154541015625,
+      "verticalFovDeg": 62.684051513671875
+    }
+  ],
+  "apvEncoders": [
+    {
+      "codecName": "c2.qti.apv.encoder",
+      "isHardwareAccelerated": true,
+      "isVendor": true,
+      "supportsVbr": true,
+      "supportsCq": true,
+      "supportsSurfaceInput": true,
+      "profiles": [
+        "profile=1\/level=2097160",
+        "profile=4096\/level=2097160",
+        "profile=8192\/level=2097160"
+      ],
+      "presetSupport": {
+        "studio_60": true,
+        "ritratto_30": true,
+        "uhd_30": true,
+        "uhd_60": true
+      },
+      "performancePoints": [
+        "PerformancePoint(7680x4320@30)",
+        "PerformancePoint(3840x2160@120)",
+        "PerformancePoint(1920x1088@240)"
+      ]
+    },
+    {
+      "codecName": "OMX.qcom.video.encoder.apv",
+      "isHardwareAccelerated": true,
+      "isVendor": true,
+      "supportsVbr": true,
+      "supportsCq": true,
+      "supportsSurfaceInput": true,
+      "profiles": [
+        "profile=1\/level=2097160",
+        "profile=4096\/level=2097160",
+        "profile=8192\/level=2097160"
+      ],
+      "presetSupport": {
+        "studio_60": true,
+        "ritratto_30": true,
+        "uhd_30": true,
+        "uhd_60": true
+      },
+      "performancePoints": [
+        "PerformancePoint(7680x4320@30)",
+        "PerformancePoint(3840x2160@120)",
+        "PerformancePoint(1920x1088@240)"
+      ]
+    },
+    {
+      "codecName": "c2.android.apv.encoder",
+      "isHardwareAccelerated": false,
+      "isVendor": false,
+      "supportsVbr": true,
+      "supportsCq": true,
+      "supportsSurfaceInput": true,
+      "profiles": [
+        "profile=1\/level=2097160"
+      ],
+      "presetSupport": {
+        "studio_60": true,
+        "ritratto_30": true,
+        "uhd_30": false,
+        "uhd_60": false
+      },
+      "performancePoints": []
+    }
+  ],
+  "proof1Studio60": {
+    "lensId": "0",
+    "timestampSource": "REALTIME",
+    "codecName": "c2.qti.apv.encoder",
+    "encodedFrames": 31,
+    "auSizeP50Bytes": 223624,
+    "auSizeP95Bytes": 438934,
+    "firstHeader": "sig=true pbu=1 profile=33 1920x1080 chroma=2 bitDepth=10",
+    "outputFileBytes": 8516049,
+    "error": null
+  }
+}

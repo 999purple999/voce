@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Voce.Desktop</RootNamespace>
+    <AssemblyName>Voce.Desktop</AssemblyName>
+    <Version>1.6.0-rc12</Version>
+    <AssemblyVersion>1.6.0.0</AssemblyVersion>
+    <FileVersion>1.6.0.0</FileVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Voce.Audio\Voce.Audio.csproj" />
+    <ProjectReference Include="..\Voce.Hotspot\Voce.Hotspot.csproj" />
+    <ProjectReference Include="..\Voce.Transport\Voce.Transport.csproj" />
+    <ProjectReference Include="..\Voce.Video\Voce.Video.csproj" />
+    <ProjectReference Include="..\Voce.Color\Voce.Color.csproj" />
+    <ProjectReference Include="..\Voce.Sync\Voce.Sync.csproj" />
+    <ProjectReference Include="..\Voce.VirtualCamera\Voce.VirtualCamera.csproj" />
+    <ProjectReference Include="..\Voce.Tray\Voce.Tray.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="..\Assets\Luts\**\*">
+      <Link>Assets\Luts\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+  <Target Name="CopyVirtualCameraComHost" AfterTargets="Build;Publish">
+    <PropertyGroup>
+      <VcamSourceDir>..\Voce.VirtualCamera.Source\bin\x64\$(Configuration)\net10.0-windows10.0.26100.0</VcamSourceDir>
+    </PropertyGroup>
+    <ItemGroup Condition="Exists('$(VcamSourceDir)\Voce.VirtualCamera.Source.comhost.dll')">
+      <VcamArtifacts Include="$(VcamSourceDir)\Voce.VirtualCamera.Source.comhost.dll;$(VcamSourceDir)\Voce.VirtualCamera.Source.dll;$(VcamSourceDir)\Voce.VirtualCamera.Source.runtimeconfig.json;$(VcamSourceDir)\Voce.VirtualCamera.Source.deps.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(VcamArtifacts)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" Condition="@(VcamArtifacts) != ''" />
+    <Copy SourceFiles="@(VcamArtifacts)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" Condition="'$(PublishDir)' != '' And @(VcamArtifacts) != ''" />
+  </Target>
+</Project>

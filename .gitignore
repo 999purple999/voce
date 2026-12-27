@@ -1,0 +1,42 @@
+# Build outputs
+bin/
+obj/
+build/
+.gradle/
+.kotlin/
+.vs/
+.idea/
+.venv/
+venv/
+__pycache__/
+*.pyc
+publish/
+**/publish/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.msix
+*.appx
+*.appxbundle
+*.trx
+*.log
+*.user
+*.suo
+*.shm
+*.tmp
+
+# Local environment / secrets
+local.properties
+*.jks
+*.keystore
+*.pfx
+*.pem
+*.key
+dtls-identity.bin
+hotspot-profile.bin
+trusted-peers.bin
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Voce.VirtualCamera</RootNamespace>
+    <AssemblyName>Voce.VirtualCamera</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Platforms>AnyCPU;x64</Platforms>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="DirectNCore" Version="1.18.0" />
+  </ItemGroup>
+</Project>

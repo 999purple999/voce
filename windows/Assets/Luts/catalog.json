@@ -1,0 +1,127 @@
+{
+  "version": "1.0.0",
+  "author": "Voce",
+  "license": "CC0-1.0",
+  "size": 65,
+  "domainMin": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "domainMax": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "inputSpace": "Rec709-Display",
+  "outputSpace": "Rec709-Display",
+  "luts": [
+    {
+      "id": "neutra",
+      "name": "Neutra",
+      "file": "neutra.cube",
+      "intent": "Identità dopo normalizzazione",
+      "qualityCheck": "Grigi e incarnato invariati",
+      "sha256": "ee16f8092e0463e2b1e92a77b7878a09bedf969bd52df76d9ebe10f53a51db74",
+      "size": 65,
+      "parameters": {
+        "curve": "identity"
+      }
+    },
+    {
+      "id": "pelle",
+      "name": "Pelle",
+      "file": "pelle.cube",
+      "intent": "Contrasto dolce nei mezzi toni, rossi controllati",
+      "qualityCheck": "Volti chiari e scuri senza viraggi arancioni",
+      "sha256": "9082ecc5a3b9970ccf72b09d74dc1b8b589b174d75b5dfc117ea54329f3cdc8d",
+      "size": 65,
+      "parameters": {
+        "s_curve": 0.16,
+        "skin_desat_r": 0.9
+      }
+    },
+    {
+      "id": "ambra",
+      "name": "Ambra",
+      "file": "ambra.cube",
+      "intent": "Alte luci calde e ombre neutre",
+      "qualityCheck": "Bianchi puliti e canale rosso integro",
+      "sha256": "4271d1b85fe4849ff31ac023303d72f8c676f75b877e21edd16912205572627e",
+      "size": 65,
+      "parameters": {
+        "s_curve": 0.12,
+        "hi_r": 0.045,
+        "hi_g": 0.02,
+        "hi_b": -0.035
+      }
+    },
+    {
+      "id": "notte",
+      "name": "Notte",
+      "file": "notte.cube",
+      "intent": "Ombre petrolio e luci morbide",
+      "qualityCheck": "Evitare dominanti verdi sulla pelle",
+      "sha256": "71cbca107e9e6cb10b8bbd6e24302ae2b163bc0b9ec36c864a7936b0766def6e",
+      "size": 65,
+      "parameters": {
+        "s_curve": 0.22,
+        "teal_b": 0.042,
+        "skin_protect": 0.85
+      }
+    },
+    {
+      "id": "argento",
+      "name": "Argento",
+      "file": "argento.cube",
+      "intent": "Monocromatico con risposta tonale morbida",
+      "qualityCheck": "R, G e B uguali in uscita al 100%",
+      "sha256": "8ea556e08e5ab32f15aed22e13ccb1d6a3aa50d428e8c5fed81d797391c6925b",
+      "size": 65,
+      "parameters": {
+        "s_curve": 0.2,
+        "monochrome": "rec709"
+      }
+    },
+    {
+      "id": "porcellana",
+      "name": "Porcellana",
+      "file": "porcellana.cube",
+      "intent": "Chiave alta, colori tenui",
+      "qualityCheck": "Conservare trama e separazione dei bianchi",
+      "sha256": "400e381f04fd713993609f8b0815e024d942797587515faca0c3c923a272fc90",
+      "size": 65,
+      "parameters": {
+        "gamma": 0.9,
+        "sat": 0.82
+      }
+    },
+    {
+      "id": "bosco",
+      "name": "Bosco",
+      "file": "bosco.cube",
+      "intent": "Verdi profondi e saturazione selettiva",
+      "qualityCheck": "Verificare fogliame e carnagioni nella stessa scena",
+      "sha256": "0228d00bec009ab923a823d458f17f5e0c0dd88aff9212f8cdeac63fe7d4125d",
+      "size": 65,
+      "parameters": {
+        "s_curve": 0.18,
+        "green_shift": true
+      }
+    },
+    {
+      "id": "palco",
+      "name": "Palco",
+      "file": "palco.cube",
+      "intent": "Luci colorate e neri profondi",
+      "qualityCheck": "Controllare clipping dei LED e posterizzazione",
+      "sha256": "20ba76dfd145e73b664153231d4b174357497e92f32850005b6c3e42e4708f07",
+      "size": 65,
+      "parameters": {
+        "s_curve": 0.3,
+        "sat_boost": 1.12,
+        "led_knee": 0.85
+      }
+    }
+  ]
+}

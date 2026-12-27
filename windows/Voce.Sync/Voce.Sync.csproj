@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Voce.Sync</RootNamespace>
+    <AssemblyName>Voce.Sync</AssemblyName>
+  </PropertyGroup>
+</Project>

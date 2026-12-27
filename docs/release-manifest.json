@@ -1,0 +1,57 @@
+﻿{
+    "version":  "1.3.0-rc3",
+    "buildId":  "20261227-rc3",
+    "protocol":  "voce-v2",
+    "generatedAtUtc":  "2026-12-27T06:15:22.2015875Z",
+    "msixSigned":  false,
+    "artifacts":  [
+                      {
+                          "name":  "Voce.Desktop.exe",
+                          "path":  "c:\\Users\\franc\\Documents\\github\\voce\\windows\\Voce.Desktop\\bin\\Release\\net10.0-windows10.0.26100.0\\win-x64\\publish\\Voce.Desktop.exe",
+                          "bytes":  162304,
+                          "sha256":  "0548ee75c1611ea00b5c11e87adf44827d8a88a91e63a5e134df6fdc9b6903a0"
+                      },
+                      {
+                          "name":  "Voce.Desktop.dll",
+                          "path":  "c:\\Users\\franc\\Documents\\github\\voce\\windows\\Voce.Desktop\\bin\\Release\\net10.0-windows10.0.26100.0\\win-x64\\publish\\Voce.Desktop.dll",
+                          "bytes":  133120,
+                          "sha256":  "1b8a1410ebedb7879ab5e245b97756b0560c3690396210fedcc04290435f6086"
+                      },
+                      {
+                          "name":  "Voce.Video.dll",
+                          "path":  "c:\\Users\\franc\\Documents\\github\\voce\\windows\\Voce.Desktop\\bin\\Release\\net10.0-windows10.0.26100.0\\win-x64\\publish\\Voce.Video.dll",
+                          "bytes":  61440,
+                          "sha256":  "3eb3107bbea68dc2a3890126d9bbfe13d0902cc087ea3f8cd00b561a119f8aa1"
+                      },
+                      {
+                          "name":  "Voce.VirtualCamera.dll",
+                          "path":  "c:\\Users\\franc\\Documents\\github\\voce\\windows\\Voce.Desktop\\bin\\Release\\net10.0-windows10.0.26100.0\\win-x64\\publish\\Voce.VirtualCamera.dll",
+                          "bytes":  18944,
+                          "sha256":  "dba1326c4af8bad473545b8ae421afb59c6282114c88131e1d60fb70f72fdba9"
+                      },
+                      {
+                          "name":  "Voce.VirtualCamera.Source.comhost.dll",
+                          "path":  "c:\\Users\\franc\\Documents\\github\\voce\\windows\\Voce.Desktop\\bin\\Release\\net10.0-windows10.0.26100.0\\win-x64\\publish\\Voce.VirtualCamera.Source.comhost.dll",
+                          "bytes":  183808,
+                          "sha256":  "f83283893de49f98dd4b23fec2f8395b3f25cd29f9f56a3498ba8c04a382e74b"
+                      },
+                      {
+                          "name":  "Voce.VirtualCamera.Source.dll",
+                          "path":  "c:\\Users\\franc\\Documents\\github\\voce\\windows\\Voce.Desktop\\bin\\Release\\net10.0-windows10.0.26100.0\\win-x64\\publish\\Voce.VirtualCamera.Source.dll",
+                          "bytes":  24576,
+                          "sha256":  "981639165a23709c1a117f7576badad4b9c2c3d8532167f8298b467e33d609b0"
+                      },
+                      {
+                          "name":  "Voce.Desktop.msix",
+                          "path":  "c:\\Users\\franc\\Documents\\github\\voce\\windows\\dist\\Voce.Desktop.msix",
+                          "bytes":  27802247,
+                          "sha256":  "dd7922b6019629546de996956c741ae789ece40d258dd9d12b7bf2641198f8c6"
+                      },
+                      {
+                          "name":  "app-debug.apk",
+                          "path":  "c:\\Users\\franc\\Documents\\github\\voce\\android\\app\\build\\outputs\\apk\\debug\\app-debug.apk",
+                          "bytes":  196764275,
+                          "sha256":  "2e149beb0ad5824e24d69ae2a7c366de1b81963084f58511d6ba18e65558dd12"
+                      }
+                  ]
+}
