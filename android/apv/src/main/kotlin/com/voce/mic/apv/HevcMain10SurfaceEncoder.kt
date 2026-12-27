@@ -204,9 +204,9 @@ class HevcMain10SurfaceEncoder(
 
     fun findHardwareHevcMain10Encoder(): MediaCodecInfo? {
         val list = MediaCodecList(MediaCodecList.REGULAR_CODECS)
-        return list.codecInfos.firstOrNull { info ->
-            if (!info.isEncoder || !info.isHardwareAccelerated) return@firstOrNull false
-            if (info.supportedTypes.none { it.equals(MediaFormat.MIMETYPE_VIDEO_HEVC, ignoreCase = true) }) return@firstOrNull false
+        return list.codecInfos.filter { info ->
+            if (!info.isEncoder || !info.isHardwareAccelerated || info.isSoftwareOnly) return@filter false
+            if (info.supportedTypes.none { it.equals(MediaFormat.MIMETYPE_VIDEO_HEVC, ignoreCase = true) }) return@filter false
             val caps = info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_HEVC)
             val hasSurface = caps.colorFormats.contains(MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             val hasMain10 = caps.profileLevels.any {
@@ -214,21 +214,39 @@ class HevcMain10SurfaceEncoder(
                     it.profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10HDR10
             }
             hasSurface && hasMain10
-        }
+        }.sortedByDescending { it.name.contains("c2.qti.hevc", ignoreCase = true) }.firstOrNull()
     }
 
     fun findHardwareHevcSdrEncoder(): MediaCodecInfo? {
         val list = MediaCodecList(MediaCodecList.REGULAR_CODECS)
-        return list.codecInfos.firstOrNull { info ->
-            if (!info.isEncoder || !info.isHardwareAccelerated) return@firstOrNull false
-            if (info.supportedTypes.none { it.equals(MediaFormat.MIMETYPE_VIDEO_HEVC, ignoreCase = true) }) return@firstOrNull false
+        return list.codecInfos.filter { info ->
+            if (!info.isEncoder || !info.isHardwareAccelerated || info.isSoftwareOnly) return@filter false
+            if (info.supportedTypes.none { it.equals(MediaFormat.MIMETYPE_VIDEO_HEVC, ignoreCase = true) }) return@filter false
             val caps = info.getCapabilitiesForType(MediaFormat.MIMETYPE_VIDEO_HEVC)
             val hasSurface = caps.colorFormats.contains(MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             val hasMain = caps.profileLevels.any {
                 it.profile == MediaCodecInfo.CodecProfileLevel.HEVCProfileMain
             }
             hasSurface && hasMain
-        } ?: findHardwareHevcMain10Encoder()
+        }.sortedByDescending { it.name.contains("c2.qti.hevc", ignoreCase = true) }.firstOrNull()
+            ?: findHardwareHevcMain10Encoder()
+    }
+
+    companion object {
+        /**
+         * Converte un timestamp in dominio CLOCK_MONOTONIC (es. MediaProjection) al dominio
+         * comune CLOCK_BOOTTIME (SystemClock.elapsedRealtimeNanos) condiviso con Audio e Camera2.
+         */
+        fun normalizeMonotonicToBootTimeNs(
+            ptsUs: Long,
+            bootNowNs: Long,
+            monoNowNs: Long,
+            maxDeviationNs: Long = 500_000_000L,
+        ): Long {
+            val bootMinusMono = bootNowNs - monoNowNs
+            val candidate = ptsUs * 1_000L + bootMinusMono
+            return if (kotlin.math.abs(candidate - bootNowNs) <= maxDeviationNs) candidate else bootNowNs
+        }
     }
 
     fun getOrCreateInputSurface(): Surface {
@@ -242,7 +260,8 @@ class HevcMain10SurfaceEncoder(
         preset: VideoPreset,
         preferSdr8Bit: Boolean = false,
         overrideWidth: Int = preset.width,
-        overrideHeight: Int = preset.height
+        overrideHeight: Int = preset.height,
+        isScreenMode: Boolean = false
     ): Result<String> {
         stopEncoderOnly()
         val info = if (preferSdr8Bit) findHardwareHevcSdrEncoder() else findHardwareHevcMain10Encoder()
@@ -278,6 +297,10 @@ class HevcMain10SurfaceEncoder(
                 setInteger(MediaFormat.KEY_OPERATING_RATE, preset.fpsNum / preset.fpsDen)
                 runCatching { setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0) }
                 runCatching { setInteger(MediaFormat.KEY_LATENCY, 1) }
+                if (isScreenMode) {
+                    // Mantiene vivo lo stream su schermate statiche (10 fps repeat a costo quasi zero)
+                    runCatching { setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000L) }
+                }
                 setInteger(MediaFormat.KEY_COLOR_STANDARD, if (isHlg) MediaFormat.COLOR_STANDARD_BT2020 else MediaFormat.COLOR_STANDARD_BT709)
                 setInteger(MediaFormat.KEY_COLOR_TRANSFER, if (isHlg) MediaFormat.COLOR_TRANSFER_HLG else MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
                 setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED)
@@ -309,8 +332,16 @@ class HevcMain10SurfaceEncoder(
                             val isKey = (bufInfo.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0
                             val csd = cachedCsd0
                             val out = if (isKey && csd != null) csd + raw else raw
-                            val capture = clockCoordinator.lookupVideoCaptureByPtsUs(bufInfo.presentationTimeUs)
-                            val captureNs = capture?.captureMidNs ?: (bufInfo.presentationTimeUs * 1_000L)
+                            val capture = if (isScreenMode) null else clockCoordinator.lookupVideoCaptureByPtsUs(bufInfo.presentationTimeUs)
+                            val captureNs = when {
+                                capture != null -> capture.captureMidNs
+                                isScreenMode -> normalizeMonotonicToBootTimeNs(
+                                    bufInfo.presentationTimeUs,
+                                    android.os.SystemClock.elapsedRealtimeNanos(),
+                                    System.nanoTime(),
+                                )
+                                else -> (bufInfo.presentationTimeUs * 1_000L)
+                            }
                             onAccessUnit(
                                 EncodedVideoAccessUnit(
                                     codec = VideoCodecProfile.HEVC_MAIN_10,

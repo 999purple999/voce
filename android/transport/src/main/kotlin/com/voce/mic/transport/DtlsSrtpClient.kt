@@ -69,7 +69,7 @@ class DtlsSrtpClient(
     private var socket: DatagramSocket? = null
     private var dtlsTransport: DTLSTransport? = null
     private var rxThread: Thread? = null
-    private val dtlsRxQueue = LinkedBlockingQueue<ByteArray>(64)
+    private val dtlsRxQueue = LinkedBlockingQueue<ByteArray>(256)
     private val dtlsSendLock = Any()
     // Fair lock: le ritrasmissioni NACK non devono affamare il thread encoder video.
     private val udpSendLock = ReentrantLock(true)
@@ -120,6 +120,7 @@ class DtlsSrtpClient(
     private var videoPacketsRetransmittedCount = 0L
     val videoPacketsRetransmittedTotal: Long get() = videoPacketsRetransmittedCount
 
+    private val audioRetxBuffer = VideoRetransmissionBuffer(capacity = 64, maxPacketBytes = 1500)
     private val cameraRetxBuffer = VideoRetransmissionBuffer()
     private val screenRetxBuffer = VideoRetransmissionBuffer()
     private val retxCopy = ByteArray(VideoRetransmissionBuffer.DEFAULT_MAX_PACKET_BYTES)
@@ -156,8 +157,8 @@ class DtlsSrtpClient(
         val sock = DatagramSocket()
         sock.soTimeout = 100
         sock.trafficClass = 0xB8 // DSCP EF (low latency voice)
-        runCatching { sock.sendBufferSize = 4 * 1024 * 1024 }
-        runCatching { sock.receiveBufferSize = 512 * 1024 }
+        runCatching { sock.sendBufferSize = 8 * 1024 * 1024 }
+        runCatching { sock.receiveBufferSize = 1024 * 1024 }
         if (network != null) {
             network.bindSocket(sock)
         }
@@ -319,11 +320,13 @@ class DtlsSrtpClient(
             marker = marker,
             payloadType = RtpPacket.PAYLOAD_TYPE_OPUS,
         )
+        val curAudioSeq = seq
         val srtpPacket = cipher.protect(hdr, opusPayload, roc)
         udpSendLock.withLock {
             audioDatagram.setData(srtpPacket, 0, srtpPacket.size)
             sock.send(audioDatagram)
         }
+        audioRetxBuffer.store(curAudioSeq, srtpPacket)
         seq = (seq + 1) and 0xFFFF
         if (seq == 0) roc++
         timestamp = (timestamp + RtpPacket.FRAME_SAMPLES) and 0xFFFFFFFFL
@@ -439,15 +442,26 @@ class DtlsSrtpClient(
     }
 
     /**
-     * Risponde a un NACK del PC ritrasmettendo i pacchetti video SRTP originali
-     * (stesso header/tag) dal buffer Camera o Schermo richiesto.
+     * Risponde a un NACK del PC ritrasmettendo i pacchetti SRTP originali
+     * (stesso header/tag) dal buffer Audio, Camera o Schermo richiesto.
      */
     private fun handleNackMessage(msg: String) {
         val sock = socket ?: return
         if (!isConnected()) return
+        val isAudio = msg.contains("\"stream\":\"audio\"", ignoreCase = true) ||
+            msg.contains("\"stream\": \"audio\"", ignoreCase = true)
         val isScreen = msg.contains("\"stream\":\"screen\"", ignoreCase = true) ||
             msg.contains("\"stream\": \"screen\"", ignoreCase = true)
-        val retx = if (isScreen) screenRetxBuffer else cameraRetxBuffer
+        val retx = when {
+            isAudio -> audioRetxBuffer
+            isScreen -> screenRetxBuffer
+            else -> cameraRetxBuffer
+        }
+        val streamLabel = when {
+            isAudio -> "audio"
+            isScreen -> "screen"
+            else -> "camera"
+        }
         var requested = 0
         var resent = 0
         var burstCount = 0
@@ -469,7 +483,7 @@ class DtlsSrtpClient(
                         videoPacketsRetransmittedCount++
                         resent++
                         burstCount++
-                        if (burstCount >= 8) {
+                        if (!isAudio && burstCount >= 8) {
                             burstCount = 0
                             LockSupport.parkNanos(80_000L)
                         }
@@ -481,7 +495,7 @@ class DtlsSrtpClient(
                 seq = (seq + 1) and 0xFFFF
             }
         }
-        if (requested > 0) Log.d(tag, "NACK(${if (isScreen) "screen" else "camera"}) richiesti=$requested ritrasmessi=$resent")
+        if (requested > 0) Log.d(tag, "NACK($streamLabel) richiesti=$requested ritrasmessi=$resent")
     }
 
     fun sendControlJson(json: String): Boolean {
@@ -520,7 +534,9 @@ class DtlsSrtpClient(
             """"backend":"${escapeJson(backend)}","inferMs":${"%.2f".format(java.util.Locale.US, inferMs)},""" +
             """"wifiFreqMhz":$wifiFreqMhz,"wifiStd":"${escapeJson(wifiStd)}"}""" + "\n"
         val bytes = json.toByteArray(Charsets.UTF_8)
-        runCatching { dtls.send(bytes, 0, bytes.size) }
+        runCatching {
+            synchronized(dtlsSendLock) { dtls.send(bytes, 0, bytes.size) }
+        }
     }
 
     fun pollControlMessages() {
@@ -534,23 +550,27 @@ class DtlsSrtpClient(
                 break
             }
             if (n <= 0) break
-            val msg = String(buf, 0, n, Charsets.UTF_8).trim()
-            if (msg.contains("\"type\":\"hb_ack\"")) {
-                lastRxMs = System.currentTimeMillis()
-                lastAck = HeartbeatAck(
-                    bufMs = extractJsonDouble(msg, "bufMs") ?: 0.0,
-                    lossPct = extractJsonDouble(msg, "lossPct") ?: 0.0,
-                    jitterMs = extractJsonDouble(msg, "jitterMs") ?: 0.0,
-                )
-            } else if (msg.contains("\"type\":\"stop\"")) {
-                connected.set(false)
-                break
-            } else if (msg.contains("\"type\":\"nack\"")) {
-                lastRxMs = System.currentTimeMillis()
-                runCatching { handleNackMessage(msg) }
-            } else {
-                lastRxMs = System.currentTimeMillis()
-                onControlMessage?.invoke(msg)
+            val raw = String(buf, 0, n, Charsets.UTF_8).trim()
+            for (msg in raw.split('\n')) {
+                val line = msg.trim()
+                if (line.isEmpty()) continue
+                if (line.contains("\"type\":\"hb_ack\"")) {
+                    lastRxMs = System.currentTimeMillis()
+                    lastAck = HeartbeatAck(
+                        bufMs = extractJsonDouble(line, "bufMs") ?: 0.0,
+                        lossPct = extractJsonDouble(line, "lossPct") ?: 0.0,
+                        jitterMs = extractJsonDouble(line, "jitterMs") ?: 0.0,
+                    )
+                } else if (line.contains("\"type\":\"stop\"")) {
+                    connected.set(false)
+                    return
+                } else if (line.contains("\"type\":\"nack\"")) {
+                    lastRxMs = System.currentTimeMillis()
+                    runCatching { handleNackMessage(line) }
+                } else {
+                    lastRxMs = System.currentTimeMillis()
+                    onControlMessage?.invoke(line)
+                }
             }
         }
     }
@@ -560,7 +580,7 @@ class DtlsSrtpClient(
         connected.set(false)
         runCatching {
             val stopMsg = "{\"type\":\"stop\",\"reason\":\"user_stop\"}\n".toByteArray(Charsets.UTF_8)
-            dtlsTransport?.send(stopMsg, 0, stopMsg.size)
+            synchronized(dtlsSendLock) { dtlsTransport?.send(stopMsg, 0, stopMsg.size) }
         }
         runCatching { dtlsTransport?.close() }
         dtlsTransport = null
@@ -570,6 +590,7 @@ class DtlsSrtpClient(
         srtpCameraOut = null
         runCatching { srtpScreenOut?.clearKeys() }
         srtpScreenOut = null
+        audioRetxBuffer.clear()
         cameraRetxBuffer.clear()
         screenRetxBuffer.clear()
         cameraPacketizer.resetParameterSets()

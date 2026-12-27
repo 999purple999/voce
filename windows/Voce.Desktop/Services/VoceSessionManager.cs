@@ -81,6 +81,9 @@ public sealed class VoceSessionManager : IDisposable
     private HevcHardwareDecoder? _hevcDecoder;
     private HevcHardwareDecoder? _screenHevcDecoder;
     private GpuColorPipeline? _colorPipeline;
+    private GpuVideoCompositor? _gpuCompositor;
+    private bool _gpuCompositorDisabled;
+    private readonly SyncedVideoPlayoutQueue _syncPlayoutQueue = new();
     private ColorGradeParams _colorGrade = new(1f, 0f, 1f, Bypass: true);
     private byte[] _gradedBgraScratch = [];
     private byte[] _gradedNv12Scratch = [];
@@ -319,6 +322,18 @@ public sealed class VoceSessionManager : IDisposable
             onOverflowDetected: _ => ScheduleRequestIdr("screen"));
         HevcDepacketizer.MissingRangeDetected = (start, end) => RequestVideoNack(start, end, "camera");
         ScreenDepacketizer.MissingRangeDetected = (start, end) => RequestVideoNack(start, end, "screen");
+        JitterBuffer.MissingAudioRangeDetected = (start, end) => RequestVideoNack(start, end, "audio");
+
+        _syncPlayoutQueue.OnSingleFrameReady = frame =>
+        {
+            PublishToObsBus(frame.IsScreen, frame.Nv12Data, frame.Width, frame.Height, frame.FrameId, frame.CaptureNs / 100);
+            SyncScheduler.RecordActualPlayout(isAudio: false, frame.CaptureNs, QpcClock.NowNs());
+        };
+        _syncPlayoutQueue.OnCompositeReady = (scrFrame, camFrame) =>
+        {
+            PublishSyncedPairToObsBus(scrFrame, camFrame);
+            SyncScheduler.RecordActualPlayout(isAudio: false, scrFrame.CaptureNs, QpcClock.NowNs());
+        };
 
         AudioOutput = new WasapiCableOutput(JitterBuffer);
         SyncScheduler = new JointAvScheduler(ClockAligner);
@@ -1358,6 +1373,7 @@ public sealed class VoceSessionManager : IDisposable
             Server.ResetPacketCounters();
             ApvReassembler.Reset();
             SyncScheduler.ResetOnStop();
+            _syncPlayoutQueue.Reset();
             ClockAligner.Reset();
             _opusDecoder?.Dispose();
             _opusDecoder = null;
@@ -1635,14 +1651,14 @@ public sealed class VoceSessionManager : IDisposable
                 {
                     var monoSpan = _opusDecodeScratch.AsSpan(0, decoded);
                     Volatile.Write(ref _lastOpusDecodedMeter, AudioMeterSnapshot.Compute(monoSpan));
-                    JitterBuffer.PushFloatFrame(evt.SequenceNumber, evt.Timestamp, monoSpan, evt.Marker);
+                    JitterBuffer.PushFloatFrame(evt.SequenceNumber, evt.Timestamp, monoSpan, evt.Marker, captureNs: evt.CaptureNs);
                 }
                 else
                 {
                     Span<float> mono = stackalloc float[decoded];
                     for (int i = 0; i < decoded; i++) mono[i] = 0.5f * (_opusDecodeScratch[i * 2] + _opusDecodeScratch[i * 2 + 1]);
                     Volatile.Write(ref _lastOpusDecodedMeter, AudioMeterSnapshot.Compute(mono));
-                    JitterBuffer.PushFloatFrame(evt.SequenceNumber, evt.Timestamp, mono, evt.Marker);
+                    JitterBuffer.PushFloatFrame(evt.SequenceNumber, evt.Timestamp, mono, evt.Marker, captureNs: evt.CaptureNs);
                 }
 
                 if (evt.CaptureNs > 0)
@@ -1651,9 +1667,10 @@ public sealed class VoceSessionManager : IDisposable
                     SyncScheduler.RecordAudioReady(evt.CaptureNs, nowNs);
                     if (ClockAligner.IsInitialized)
                     {
-                        var snap = SyncScheduler.GetSnapshot(nowNs);
-                        int targetMs = (int)Math.Clamp(Math.Round(snap.CommonDelayNs / 1_000_000.0), AdaptiveJitterBuffer.MinTargetMs, AdaptiveJitterBuffer.MaxTargetMs);
-                        JitterBuffer.SetTargetBufferMs(targetMs);
+                        double targetMs = SyncScheduler.ComputeDesiredAudioBufferMs();
+                        JitterBuffer.SetSyncedTargetBufferMs(targetMs);
+                        if (JitterBuffer.LastReadCaptureNs > 0)
+                            SyncScheduler.RecordActualPlayout(isAudio: true, JitterBuffer.LastReadCaptureNs, nowNs);
                     }
                 }
                 if (_state is VoceSessionState.Connected or VoceSessionState.Ready)
@@ -1741,6 +1758,86 @@ public sealed class VoceSessionManager : IDisposable
                     Log.Error("OPENAPV", "DECODE_ERR", ex.Message);
                 }
             }
+        }
+    }
+
+    private GpuVideoCompositor? EnsureGpuVideoCompositor()
+    {
+        if (_gpuCompositorDisabled) return null;
+        lock (_colorLock)
+        {
+            if (_gpuCompositor is not null) return _gpuCompositor;
+            try
+            {
+                _gpuCompositor = new GpuVideoCompositor(allowWarpFallback: false);
+                Log.Info("VIDEO", "GPU_COMP_INIT", $"Compositore video D3D11 attivo su {_gpuCompositor.AdapterName}.");
+                return _gpuCompositor;
+            }
+            catch (Exception ex)
+            {
+                _gpuCompositorDisabled = true;
+                Log.Error("VIDEO", "GPU_COMP_UNAVAIL", $"Fallback compositing CPU: {ex.Message}");
+                return null;
+            }
+        }
+    }
+
+    public string HardwarePipelineSummary =>
+        $"NVDEC {(_hevcDecoder?.IsHardwareAccelerated == true ? "HW" : "—")} + " +
+        $"D3D11 {(_gpuCompositor?.IsHardwareAccelerated == true ? "HW" : "CPU")} + " +
+        $"Skew {SyncScheduler.MeasuredAvSkewMs:+0.0;-0.0;0.0} ms";
+
+    private byte[] TransformNv12WithGpuOrCpu(byte[] srcNv12, int srcW, int srcH, int rotDeg, ref byte[] dstScratch, int canvasW, int canvasH)
+    {
+        if (rotDeg == 0 && srcW == canvasW && srcH == canvasH) return srcNv12;
+        var gpu = EnsureGpuVideoCompositor();
+        if (gpu is not null && gpu.TryRotateAndFitNv12(srcNv12, srcW, srcH, rotDeg, canvasW, canvasH, ref dstScratch))
+            return dstScratch;
+        return VideoFrameTransform.RotateAndFitNv12ToCanvas(srcNv12, srcW, srcH, rotDeg, ref dstScratch, canvasW, canvasH);
+    }
+
+    private byte[] CompositePipWithGpuOrCpu(byte[] mainNv12, int mainW, int mainH, byte[] pipNv12, int pipW, int pipH)
+    {
+        var gpu = EnsureGpuVideoCompositor();
+        if (gpu is not null && gpu.TryCompositePipNv12(mainNv12, mainW, mainH, pipNv12, pipW, pipH, ref _pipNv12Scratch))
+            return _pipNv12Scratch;
+        return VideoFrameTransform.CompositePipNv12(mainNv12, mainW, mainH, pipNv12, pipW, pipH, ref _pipNv12Scratch);
+    }
+
+    private void PublishSyncedPairToObsBus(SyncedVideoFrame scrFrame, SyncedVideoFrame camFrame)
+    {
+        lock (_publishLock)
+        {
+            var mode = ObsOutputMode;
+            byte[] outBuf;
+            int outW, outH;
+            ulong fid;
+            long pts100;
+
+            if (mode == ObsVideoOutputMode.Camera)
+            {
+                outBuf = camFrame.Nv12Data; outW = camFrame.Width; outH = camFrame.Height; fid = camFrame.FrameId; pts100 = camFrame.CaptureNs / 100;
+            }
+            else if (mode == ObsVideoOutputMode.Screen)
+            {
+                outBuf = scrFrame.Nv12Data; outW = scrFrame.Width; outH = scrFrame.Height; fid = scrFrame.FrameId; pts100 = scrFrame.CaptureNs / 100;
+            }
+            else
+            {
+                outBuf = CompositePipWithGpuOrCpu(scrFrame.Nv12Data, scrFrame.Width, scrFrame.Height, camFrame.Nv12Data, camFrame.Width, camFrame.Height);
+                outW = scrFrame.Width; outH = scrFrame.Height; fid = scrFrame.FrameId; pts100 = scrFrame.CaptureNs / 100;
+            }
+
+            FrameBus.PublishFrame(
+                epoch: (uint)Volatile.Read(ref _frameBusGeneration),
+                width: (uint)outW,
+                height: (uint)outH,
+                stride: (uint)outW,
+                format: VirtualCameraPixelFormat.Nv12Rec709,
+                state: IsVideoPaused ? VirtualCameraState.Paused : VirtualCameraState.Live,
+                frameId: fid,
+                pts100Ns: pts100,
+                payload: outBuf.AsSpan(0, outW * outH * 3 / 2));
         }
     }
 
@@ -1925,24 +2022,27 @@ public sealed class VoceSessionManager : IDisposable
                     long tPub = System.Diagnostics.Stopwatch.GetTimestamp();
                     int canvasW = preview.Width >= 2560 || preview.Height >= 2560 ? 3840 : 1920;
                     int canvasH = canvasW == 3840 ? 2160 : 1080;
-                    var pubNv12 = (effRot != 0 || preview.Width != canvasW || preview.Height != canvasH)
-                        ? VideoFrameTransform.RotateAndFitNv12ToCanvas(
-                            outNv12, preview.Width, preview.Height, effRot,
-                            ref _rotNv12Scratch, canvasW, canvasH)
-                        : outNv12;
+                    var pubNv12 = TransformNv12WithGpuOrCpu(outNv12, preview.Width, preview.Height, effRot, ref _rotNv12Scratch, canvasW, canvasH);
                     int pubW = (effRot != 0 || preview.Width != canvasW || preview.Height != canvasH) ? canvasW : preview.Width;
                     int pubH = (effRot != 0 || preview.Width != canvasW || preview.Height != canvasH) ? canvasH : preview.Height;
-                    PublishToObsBus(
-                        fromScreen: string.Equals(ActiveVideoSource, "SCREEN", StringComparison.OrdinalIgnoreCase) && !ScreenTrackActive,
-                        nv12: pubNv12,
-                        width: pubW,
-                        height: pubH,
-                        frameId: (ulong)Interlocked.Read(ref _videoDecodedFrames),
-                        pts100Ns: preview.CaptureNs / 100);
+                    bool isLegacyScr = string.Equals(ActiveVideoSource, "SCREEN", StringComparison.OrdinalIgnoreCase) && !ScreenTrackActive;
+                    long releasePcNs = (ClockAligner.IsInitialized && preview.CaptureNs > 0)
+                        ? SyncScheduler.ComputeCameraReleaseTimePcNs(preview.CaptureNs)
+                        : 0L;
+                    if (isLegacyScr)
+                        _syncPlayoutQueue.EnqueueScreen(pubNv12, pubW, pubH, (ulong)Interlocked.Read(ref _videoDecodedFrames), preview.CaptureNs, releasePcNs);
+                    else
+                        _syncPlayoutQueue.EnqueueCamera(pubNv12, pubW, pubH, (ulong)Interlocked.Read(ref _videoDecodedFrames), preview.CaptureNs, releasePcNs);
                     LastPublishMs = System.Diagnostics.Stopwatch.GetElapsedTime(tPub).TotalMilliseconds;
                     RecordPublishedFrame();
                     MarkScreenFirstFrameLive(preview.Width, preview.Height);
                 }
+            }
+            else if (_hevcDecoder.HadDecodeError)
+            {
+                ScheduleRequestIdr("camera");
+                if (_hevcDecoder.LastHResult != 0)
+                    ActiveVideoFormatLabel = $"{_hevcDecoder.StatusMessageIt} (code=0x{_hevcDecoder.LastHResult:X8})";
             }
             else if (_hevcDecoder.LastHResult != 0)
             {
@@ -2032,8 +2132,13 @@ public sealed class VoceSessionManager : IDisposable
         }
         bool wantPreview = ShouldProduceScreenPreviewBgra?.Invoke() ?? true;
         var frame = _screenHevcDecoder.DecodeAccessUnit(au.AnnexBBytes, au.CaptureNs, produceBgraOverride: wantPreview, produceNv12Override: true);
-        if (frame is null) return;
+        if (frame is null)
+        {
+            if (_screenHevcDecoder.HadDecodeError) ScheduleRequestIdr("screen");
+            return;
+        }
 
+        if (frame.CaptureNs > 0) SyncScheduler.RecordScreenReady(frame.CaptureNs, QpcClock.NowNs());
         Interlocked.Increment(ref _screenDecodedFrames);
         ScreenTrackActive = true;
         ScreenVideoFps = _screenHevcDecoder.MeasuredFps;
@@ -2051,16 +2156,14 @@ public sealed class VoceSessionManager : IDisposable
         {
             int canvasW = 1920;
             int canvasH = 1080;
-            var pubNv12 = (frame.Width != canvasW || frame.Height != canvasH)
-                ? VideoFrameTransform.RotateAndFitNv12ToCanvas(frame.Nv12, frame.Width, frame.Height, 0, ref _screenRotNv12Scratch, canvasW, canvasH)
-                : frame.Nv12;
-            PublishToObsBus(
-                fromScreen: true,
-                nv12: pubNv12,
-                width: canvasW,
-                height: canvasH,
-                frameId: (ulong)Interlocked.Read(ref _screenDecodedFrames),
-                pts100Ns: frame.CaptureNs / 100);
+            var pubNv12 = TransformNv12WithGpuOrCpu(frame.Nv12, frame.Width, frame.Height, 0, ref _screenRotNv12Scratch, canvasW, canvasH);
+            long releasePcNs = (ClockAligner.IsInitialized && frame.CaptureNs > 0)
+                ? SyncScheduler.ComputeScreenReleaseTimePcNs(frame.CaptureNs)
+                : 0L;
+            _syncPlayoutQueue.EnqueueScreen(
+                pubNv12, canvasW, canvasH,
+                (ulong)Interlocked.Read(ref _screenDecodedFrames),
+                frame.CaptureNs, releasePcNs);
             RecordPublishedFrame();
             MarkScreenFirstFrameLive(frame.Width, frame.Height);
         }
@@ -2108,10 +2211,9 @@ public sealed class VoceSessionManager : IDisposable
             }
             else if ((mode == ObsVideoOutputMode.ScreenPipCamera || mode == ObsVideoOutputMode.Auto) && both)
             {
-                outBuf = VideoFrameTransform.CompositePipNv12(
+                outBuf = CompositePipWithGpuOrCpu(
                     _latestScreenNv12, _latestScreenW, _latestScreenH,
-                    _latestCameraNv12, _latestCameraW, _latestCameraH,
-                    ref _pipNv12Scratch);
+                    _latestCameraNv12, _latestCameraW, _latestCameraH);
                 outW = _latestScreenW; outH = _latestScreenH;
             }
             else
@@ -2550,6 +2652,7 @@ public sealed class VoceSessionManager : IDisposable
         _opusChannel.Writer.TryComplete();
         _videoQueue.Complete();
         _screenVideoQueue.Complete();
+        _syncPlayoutQueue.Dispose();
         DisposeCandidateServer();
         UsbDiscovery.Dispose();
         Server.Dispose();
@@ -2564,6 +2667,7 @@ public sealed class VoceSessionManager : IDisposable
         _hevcDecoder?.Dispose();
         _screenHevcDecoder?.Dispose();
         _colorPipeline?.Dispose();
+        _gpuCompositor?.Dispose();
         FrameBus.Dispose();
         ApvReassembler.Dispose();
         }

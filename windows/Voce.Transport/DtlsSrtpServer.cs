@@ -77,7 +77,7 @@ public sealed class DtlsSrtpServer : IDisposable
     private CancellationTokenSource? _cts;
     private Task? _rxTask;
     private Task? _dtlsTask;
-    private readonly BlockingCollection<byte[]> _dtlsRxQueue = new(128);
+    private readonly BlockingCollection<byte[]> _dtlsRxQueue = new(256);
 
     private sealed record ActiveSrtpState(
         IPEndPoint Sender,
@@ -166,8 +166,8 @@ public sealed class DtlsSrtpServer : IDisposable
         {
             var ip = IPAddress.Parse(bindIpv4);
             udp = new UdpClient(new IPEndPoint(ip, port));
-            udp.Client.ReceiveBufferSize = 8 * 1024 * 1024;
-            udp.Client.SendBufferSize = 128 * 1024;
+            udp.Client.ReceiveBufferSize = 16 * 1024 * 1024;
+            udp.Client.SendBufferSize = 256 * 1024;
             _udp = udp;
             BoundIp = bindIpv4;
             BoundPort = ((IPEndPoint)udp.Client.LocalEndPoint!).Port;
@@ -329,7 +329,7 @@ public sealed class DtlsSrtpServer : IDisposable
         try
         {
             Thread.CurrentThread.Name = "Voce-UdpRx";
-            Thread.CurrentThread.Priority = ThreadPriority.AboveNormal;
+            Thread.CurrentThread.Priority = ThreadPriority.Highest;
         }
         catch { }
         bool dtlsStarting = false;
@@ -489,7 +489,8 @@ public sealed class DtlsSrtpServer : IDisposable
             Array.Clear(clientMasterSalt);
             Array.Clear(exportedEkm);
 
-            var srtpAudioCipher = new SrtpAesGcmCipher(kE, kS);
+            // Finestra estesa anche sull'audio per recupero NACK Opus senza falsi replay.
+            var srtpAudioCipher = new SrtpAesGcmCipher(kE, kS, replayWindowBits: 512);
             // Finestra estesa sui due canali video indipendenti per recupero NACK.
             var srtpCameraCipher = new SrtpAesGcmCipher(kE, kS, replayWindowBits: 2048);
             var srtpScreenCipher = new SrtpAesGcmCipher(kE, kS, replayWindowBits: 2048);
@@ -665,9 +666,9 @@ public sealed class DtlsSrtpServer : IDisposable
                     if (!IsAuthenticated) return false;
                     Volatile.Write(ref _lastActivityMs, Environment.TickCount64);
                     long t1 = root.TryGetProperty("t1", out var t1El) ? t1El.GetInt64() : 0;
-                    double tickToNs = 1_000_000_000.0 / System.Diagnostics.Stopwatch.Frequency;
-                    long t2 = (long)(System.Diagnostics.Stopwatch.GetTimestamp() * tickToNs);
-                    long t3 = (long)(System.Diagnostics.Stopwatch.GetTimestamp() * tickToNs);
+                    long freq = System.Diagnostics.Stopwatch.Frequency;
+                    long t2 = (long)((Int128)System.Diagnostics.Stopwatch.GetTimestamp() * 1_000_000_000L / freq);
+                    long t3 = (long)((Int128)System.Diagnostics.Stopwatch.GetTimestamp() * 1_000_000_000L / freq);
                     string resp = JsonSerializer.Serialize(new { type = "clock_sync_resp", t1, t2, t3 }) + "\n";
                     byte[] respBytes = Encoding.UTF8.GetBytes(resp);
                     lock (_dtlsSendLock) { dtls.Send(respBytes, 0, respBytes.Length); }

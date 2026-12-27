@@ -90,6 +90,7 @@ public sealed unsafe class HevcHardwareDecoder : IDisposable
     public int OutputWidth => _width;
     public int OutputHeight => _height;
     public int OutputBitDepth => _bitDepth;
+    public bool HadDecodeError { get; private set; }
 
     public bool TryInitialize(bool allowSoftwareFallback = true)
     {
@@ -221,6 +222,7 @@ public sealed unsafe class HevcHardwareDecoder : IDisposable
                     LastHResult = rc;
                     if (rc != NvdecCuvidInterop.CUDA_SUCCESS)
                     {
+                        HadDecodeError = true;
                         StatusMessageIt = $"cuvidParseVideoData fallito (CUDA={rc}).";
                         return null;
                     }
@@ -228,12 +230,14 @@ public sealed unsafe class HevcHardwareDecoder : IDisposable
 
                 if (_lastCallbackError is not null)
                 {
+                    HadDecodeError = true;
                     StatusMessageIt = _lastCallbackError;
                     _lastCallbackError = null;
                 }
 
                 if (_pendingFrames.Count > 0)
                 {
+                    HadDecodeError = false;
                     var frame = _pendingFrames.Dequeue();
                     double ms = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
                     RecordTiming(ms);
@@ -287,7 +291,7 @@ public sealed unsafe class HevcHardwareDecoder : IDisposable
             : (int)pFormat->coded_height;
         int bitDepth = 8 + pFormat->bit_depth_luma_minus8;
         bool useP016 = bitDepth > 8;
-        int minSurfaces = Math.Max(8, pFormat->min_num_decode_surfaces + 2);
+        int minSurfaces = Math.Max(10, pFormat->min_num_decode_surfaces + 4);
 
         if (self._decoder != 0 && self._width == visW && self._height == visH && self._bitDepth == bitDepth)
             return minSurfaces;
@@ -323,7 +327,7 @@ public sealed unsafe class HevcHardwareDecoder : IDisposable
             DeinterlaceMode = NvdecCuvidInterop.cudaVideoDeinterlaceMode_Weave,
             ulTargetWidth = (uint)visW,
             ulTargetHeight = (uint)visH,
-            ulNumOutputSurfaces = 2,
+            ulNumOutputSurfaces = 4,
             vidLock = self._ctxLock,
         };
 
@@ -367,6 +371,7 @@ public sealed unsafe class HevcHardwareDecoder : IDisposable
         self.LastHResult = rc;
         if (rc != NvdecCuvidInterop.CUDA_SUCCESS)
         {
+            self.HadDecodeError = true;
             self._lastCallbackError = $"cuvidDecodePicture fallito (CUDA={rc}).";
             return 0;
         }

@@ -816,7 +816,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         get
         {
             var s = Session.SyncScheduler.GetSnapshot(Voce.Sync.QpcClock.NowNs());
-            return $"Delay D: {s.CommonDelayNs / 1_000_000.0:0.0} ms · Opus lookahead: {s.OpusLookaheadNs / 1_000_000.0:0.00} ms · Drift: {s.DriftPpm:0.0} ppm";
+            double bufMs = Session.SyncScheduler.ComputeDesiredAudioBufferMs();
+            return $"Delay D: {s.CommonDelayNs / 1_000_000.0:0.0} ms · Audio buf: {bufMs:0.0} ms · Skew: {s.MeasuredAvSkewMs:+0.0;-0.0;0.0} ms · Opus LA: {s.OpusLookaheadNs / 1_000_000.0:0.00} ms · Drift: {s.DriftPpm:0.0} ppm";
         }
     }
 

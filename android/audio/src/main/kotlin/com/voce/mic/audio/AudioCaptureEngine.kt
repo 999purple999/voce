@@ -16,6 +16,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
+import com.voce.mic.clock.CommonClockCoordinator
 import com.voce.mic.diagnostics.LatencyStats
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
@@ -47,6 +48,7 @@ class AudioCaptureEngine(
     private val context: Context,
     private val onInfo: (AudioCaptureInfo) -> Unit = {},
     private val onError: (String) -> Unit = {},
+    private val clockCoordinator: CommonClockCoordinator? = null,
 ) {
     private val audioManager = context.getSystemService(AudioManager::class.java)
     private val running = AtomicBoolean(false)
@@ -280,6 +282,7 @@ class AudioCaptureEngine(
             val (rec, info) = pair
             activeRecord = rec
             onInfo(info)
+            clockCoordinator?.resetAudioAnchors()
             val resampler = PcmResampler(info.actualRateHz, AudioDspChain.SAMPLE_RATE)
             restartRequested.set(false)
             accumLen = 0
@@ -311,14 +314,17 @@ class AudioCaptureEngine(
                 if (rec.getTimestamp(audioTs, AudioTimestamp.TIMEBASE_BOOTTIME) == AudioRecord.SUCCESS) {
                     lastAnchorFramePos = audioTs.framePosition
                     lastAnchorNs = audioTs.nanoTime
+                    clockCoordinator?.recordAudioAnchor(audioTs.framePosition, audioTs.nanoTime)
                 }
                 val chunkStartSample = totalSamplesRead
                 totalSamplesRead += read
-                val baseCaptureNs = if (lastAnchorFramePos >= 0L) {
+                val fallbackBootNs = if (lastAnchorFramePos >= 0L) {
                     lastAnchorNs + ((chunkStartSample - lastAnchorFramePos) * 1_000_000_000L) / info.actualRateHz
                 } else {
                     SystemClock.elapsedRealtimeNanos() - (read * 1_000_000_000L) / info.actualRateHz
                 }
+                val baseCaptureNs = clockCoordinator?.computeAudioTimestampNs(chunkStartSample, fallbackBootNs)
+                    ?: fallbackBootNs
 
                 // Anche in Muto / interruzione passiamo dallo stesso accumulatore per mantenere cadenza e timestamp corretti
                 val silent = muted.get() || interruptedByCall.get()

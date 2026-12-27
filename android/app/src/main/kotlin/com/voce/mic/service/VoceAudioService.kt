@@ -607,7 +607,7 @@ class VoceAudioService : Service() {
         screenTargetBitrateBps = newConfig.bitrateMbps * 1_000_000
         screenActiveBitrateBps = screenTargetBitrateBps
         client.resetVideoStreamState(isScreen = true)
-        val res = enc.start(preset, preferSdr8Bit = true, overrideWidth = encW, overrideHeight = encH)
+        val res = enc.start(preset, preferSdr8Bit = true, overrideWidth = encW, overrideHeight = encH, isScreenMode = true)
         if (res.isSuccess) {
             val nextSurf = enc.getOrCreateInputSurface()
             screenController?.updateSurfaceAndSize(nextSurf, encW, encH, dpi)
@@ -670,6 +670,7 @@ class VoceAudioService : Service() {
                 currentVideoError = err
                 stopAudioTrackInternal()
             },
+            clockCoordinator = clockCoordinator,
         )
         captureEngine = cap
         cap.start()
@@ -1140,7 +1141,7 @@ class VoceAudioService : Service() {
             )
             screenHevcEncoder = enc
             val surf = enc.getOrCreateInputSurface()
-            val encRes = enc.start(preset, preferSdr8Bit = true, overrideWidth = encW, overrideHeight = encH)
+            val encRes = enc.start(preset, preferSdr8Bit = true, overrideWidth = encW, overrideHeight = encH, isScreenMode = true)
             if (encRes.isFailure) throw encRes.exceptionOrNull()!!
 
             val sc = ScreenCaptureController(
@@ -1160,7 +1161,7 @@ class VoceAudioService : Service() {
                     screenRotationDeg = newRot
                     client.resetVideoStreamState(isScreen = true)
                     val p = buildScreenPreset(activeScreenConfig, alW, alH)
-                    if (enc.start(p, preferSdr8Bit = true, overrideWidth = alW, overrideHeight = alH).isSuccess) {
+                    if (enc.start(p, preferSdr8Bit = true, overrideWidth = alW, overrideHeight = alH, isScreenMode = true).isSuccess) {
                         val nextSurf = enc.getOrCreateInputSurface()
                         screenController?.updateSurfaceAndSize(nextSurf, alW, alH, newDpi)
                         synchronized(screenTxLock) {

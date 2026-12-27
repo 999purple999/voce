@@ -29,11 +29,11 @@ public sealed class AdaptiveJitterBuffer
     public const int FrameSamples = 480; // 10 ms a 48 kHz
     public const double FrameMs = 10.0;
     public const int MinTargetMs = 10;
-    public const int MaxTargetMs = 40;
-    private const int MaxBufferedFrames = 12; // 120 ms hard cap anti-latenza
+    public const int MaxTargetMs = 300;
+    private const int MaxBufferedFrames = 40; // 400 ms hard cap per assorbire sync A/V + NACK
 
     private readonly object _gate = new();
-    private readonly SortedDictionary<uint, short[]> _frames = new();
+    private readonly SortedDictionary<uint, (short[] Samples, long CaptureNs)> _frames = new();
     private readonly float[] _lastFrame = new float[FrameSamples];
     private readonly float[] _plcFadeOut = new float[FrameSamples];
 
@@ -45,6 +45,10 @@ public sealed class AdaptiveJitterBuffer
     private double _targetMs = 10.0;
     private double _manualTargetMs = 10.0;
     private bool _autoAdapt = true;
+    private long _lastNackSentTicks;
+
+    public long LastReadCaptureNs { get; private set; }
+    public Action<ushort, ushort>? MissingAudioRangeDetected { get; set; }
 
     // RFC 3550 jitter estimator (in unità di ms)
     private double _jitterMs;
@@ -94,6 +98,20 @@ public sealed class AdaptiveJitterBuffer
         }
     }
 
+    /// <summary>
+    /// Imposta il target sincronizzato con il delay comune D (in salita e in discesa con smoothing).
+    /// </summary>
+    public void SetSyncedTargetBufferMs(double ms)
+    {
+        lock (_gate)
+        {
+            double clamped = Math.Clamp(ms, MinTargetMs, MaxTargetMs);
+            _manualTargetMs = clamped;
+            double alpha = clamped > _targetMs ? 0.25 : 0.05;
+            _targetMs += (clamped - _targetMs) * alpha;
+        }
+    }
+
     public void SetAutoAdapt(bool enabled)
     {
         lock (_gate)
@@ -125,7 +143,7 @@ public sealed class AdaptiveJitterBuffer
         }
     }
 
-    public void PushFloatFrame(ushort seq16, uint timestamp, ReadOnlySpan<float> float480, bool marker = false, long arrivalTicks = 0)
+    public void PushFloatFrame(ushort seq16, uint timestamp, ReadOnlySpan<float> float480, bool marker = false, long arrivalTicks = 0, long captureNs = 0)
     {
         Span<short> pcm16 = stackalloc short[FrameSamples];
         int n = Math.Min(FrameSamples, float480.Length);
@@ -134,16 +152,18 @@ public sealed class AdaptiveJitterBuffer
             float clamped = Math.Clamp(float480[i], -1f, 1f);
             pcm16[i] = (short)Math.Clamp((int)(clamped * 32767f), -32768, 32767);
         }
-        PushPacket(seq16, timestamp, pcm16, marker, arrivalTicks);
+        PushPacket(seq16, timestamp, pcm16, marker, arrivalTicks, captureNs);
     }
 
-    public void PushPacket(ushort seq16, uint timestamp, ReadOnlySpan<short> pcm480, bool marker = false, long arrivalTicks = 0)
+    public void PushPacket(ushort seq16, uint timestamp, ReadOnlySpan<short> pcm480, bool marker = false, long arrivalTicks = 0, long captureNs = 0)
     {
         if (pcm480.Length != FrameSamples)
             throw new ArgumentException($"Attesi esattamente {FrameSamples} campioni, ricevuti {pcm480.Length}.", nameof(pcm480));
 
         if (arrivalTicks == 0) arrivalTicks = System.Diagnostics.Stopwatch.GetTimestamp();
 
+        ushort? nackStart = null;
+        ushort? nackEnd = null;
         lock (_gate)
         {
             // Se il mittente segnala ripresa dopo muto (marker), svuota eventuali vecchi pacchetti
@@ -160,7 +180,7 @@ public sealed class AdaptiveJitterBuffer
                 _highestSeq16 = seq16;
                 _roc = 0;
                 _nextSeq = seq16;
-                _frames[_nextSeq] = pcm480.ToArray();
+                _frames[_nextSeq] = (pcm480.ToArray(), captureNs);
                 _received++;
                 _lastTransitTicks = arrivalTicks;
                 _lastTimestamp = timestamp;
@@ -184,7 +204,7 @@ public sealed class AdaptiveJitterBuffer
                 return;
             }
 
-            // Rilevazione fuori ordine
+            // Rilevazione fuori ordine / gap per Audio NACK se margine buffer >= 15 ms
             uint highestExt = (_roc << 16) | _highestSeq16;
             if (extSeq < highestExt)
             {
@@ -192,6 +212,18 @@ public sealed class AdaptiveJitterBuffer
             }
             else
             {
+                if (extSeq > highestExt + 1 && extSeq - highestExt <= 16)
+                {
+                    long elapsedMs = _lastNackSentTicks == 0
+                        ? long.MaxValue
+                        : (long)System.Diagnostics.Stopwatch.GetElapsedTime(_lastNackSentTicks, arrivalTicks).TotalMilliseconds;
+                    if (elapsedMs >= 25 && (_frames.Count * FrameMs >= 15.0 || !_playing))
+                    {
+                        nackStart = unchecked((ushort)(highestExt + 1));
+                        nackEnd = unchecked((ushort)(extSeq - 1));
+                        _lastNackSentTicks = arrivalTicks;
+                    }
+                }
                 ExtendSequence(seq16, commit: true);
             }
 
@@ -212,7 +244,7 @@ public sealed class AdaptiveJitterBuffer
             _lastTimestamp = timestamp;
             _hasLastTiming = true;
 
-            _frames[extSeq] = pcm480.ToArray();
+            _frames[extSeq] = (pcm480.ToArray(), captureNs);
             _received++;
 
             // Protezione anti-accumulo latenza: se il buffer supera il limite massimo, scarta i più vecchi
@@ -226,6 +258,10 @@ public sealed class AdaptiveJitterBuffer
                     _nextSeq = oldestKey + 1;
                 }
             }
+        }
+        if (nackStart.HasValue && nackEnd.HasValue)
+        {
+            MissingAudioRangeDetected?.Invoke(nackStart.Value, nackEnd.Value);
         }
     }
 
@@ -272,11 +308,12 @@ public sealed class AdaptiveJitterBuffer
                 _driftPpm *= 0.9;
             }
 
-            if (_frames.Remove(_nextSeq, out short[]? pcm))
+            if (_frames.Remove(_nextSeq, out var entry))
             {
                 _nextSeq++;
                 _consecutiveLosses = 0;
-                WriteConvertedAndResampled(pcm, destination[..FrameSamples]);
+                LastReadCaptureNs = entry.CaptureNs;
+                WriteConvertedAndResampled(entry.Samples, destination[..FrameSamples]);
                 return FrameSamples;
             }
 
