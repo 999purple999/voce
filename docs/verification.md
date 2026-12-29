@@ -27,8 +27,8 @@ Procedura: clone ricorsivo del branch in una directory con spazi, `core.autocrlf
 poi `just bootstrap`, `just lint-license`, `just test-windows`, `just build-android`,
 `just test-android` e `just package-windows`.
 
-- **Clone locale ricorsivo (same transport, commit `eb95a58`):** directory
-  `C:\Users\franc\AppData\Local\Temp\opencode\local clone check\VOCE Local Clone`,
+- **Clone locale ricorsivo (commit `eb95a58`; test/lint rieseguiti anche sull'HEAD finale del branch, che cambia solo documenti):** directory
+  `<TEMP>\opencode\local clone check\VOCE Local Clone`,
   `core.autocrlf=true`, sottomoduli `openapv` (`c1d5c27`) e `opus` (`ddbe483`) inizializzati
   dal repository locale. Esiti: `just bootstrap` OK; `just lint-license` **259/259** file;
   `just test-windows` **121/121** (incluso hash LUT con `core.autocrlf=true`, verificato
