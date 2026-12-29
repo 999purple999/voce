@@ -25,7 +25,6 @@ class CrossPlatformVectorsTest {
         val candidates = listOf(
             File("../../docs/test-vectors/voce_vectors.json"),
             File("../docs/test-vectors/voce_vectors.json"),
-            File("C:/Users/franc/Documents/github/voce/docs/test-vectors/voce_vectors.json"),
         )
         val jsonFile = candidates.first { it.exists() }
         val json = jsonFile.readText(Charsets.UTF_8)

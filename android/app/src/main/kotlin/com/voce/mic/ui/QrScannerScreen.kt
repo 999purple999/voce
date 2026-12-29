@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -48,7 +49,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -65,17 +65,16 @@ import com.google.zxing.MultiFormatReader
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.GlobalHistogramBinarizer
 import com.google.zxing.common.HybridBinarizer
-import com.voce.mic.design.VoceColorTokens
-import com.voce.mic.design.VocePixelButton
-import com.voce.mic.design.VocePixelLogo
-import com.voce.mic.design.VocePixelPanel
+import com.voce.mic.design.VoceButton
+import com.voce.mic.design.VoceLogo
+import com.voce.mic.design.VocePanel
 import java.util.concurrent.Executors
 
 /**
- * Scanner QR rosso 8-bit:
+ * Scanner QR (Material 3):
  * - Copia sicura riga per riga del piano Y (rispetta rowStride/pixelStride, zero IllegalArgumentException).
  * - Doppio binarizer ZXing (HybridBinarizer + GlobalHistogramBinarizer fallback).
- * - Mirino pixel rosso, torcia, tap-to-focus, feedback aptico e rilascio pulito CameraX.
+ * - Mirino, torcia, tap-to-focus, feedback aptico e rilascio pulito CameraX.
  * - Inserimento URI manuale secondario espandibile.
  */
 @Composable
@@ -99,7 +98,7 @@ fun QrScannerScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(VoceColorTokens.Fondo)
+            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(16.dp),
@@ -111,21 +110,18 @@ fun QrScannerScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            VocePixelLogo()
+            VoceLogo()
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "SCANSIONA QR PC",
-                    color = VoceColorTokens.TestoAvorio,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                    letterSpacing = 1.sp,
+                    text = "Scansiona QR PC",
+                    color = MaterialTheme.colorScheme.onBackground,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = statusText,
-                    color = VoceColorTokens.TestoSecondario,
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
         }
@@ -144,8 +140,8 @@ fun QrScannerScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .background(VoceColorTokens.NeroVideo)
-                    .border(2.dp, VoceColorTokens.RossoAttivo),
+                    .background(Color.Black)
+                    .border(2.dp, MaterialTheme.colorScheme.primary),
             ) {
                 AndroidView(
                     modifier = Modifier
@@ -221,7 +217,8 @@ fun QrScannerScreen(
                     },
                 )
 
-                // Mirino pixel rosso
+                // Mirino QR
+                val finderColor = MaterialTheme.colorScheme.primary
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val boxSize = minOf(size.width, size.height) * 0.64f
                     val left = (size.width - boxSize) / 2f
@@ -230,7 +227,7 @@ fun QrScannerScreen(
                     val bottom = top + boxSize
                     val corner = 28.dp.toPx()
                     val stroke = 4.dp.toPx()
-                    val c = VoceColorTokens.RossoAttivo
+                    val c = finderColor
 
                     // 4 angoli ortogonali
                     drawLine(c, Offset(left, top), Offset(left + corner, top), stroke)
@@ -245,14 +242,13 @@ fun QrScannerScreen(
 
                 // Info in basso sul viewfinder
                 Text(
-                    text = "TOCCA PER MESSA A FUOCO · NO AUDIO",
-                    color = VoceColorTokens.TestoAvorio,
-                    fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace,
+                    text = "Tocca per messa a fuoco · nessun audio registrato",
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelMedium,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .background(VoceColorTokens.Fondo.copy(alpha = 0.78f))
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .background(Color.Black.copy(alpha = 0.72f))
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
 
@@ -260,7 +256,7 @@ fun QrScannerScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                VocePixelButton(
+                VoceButton(
                     text = if (torchOn) "Torcia OFF" else "Torcia ON",
                     isPrimary = torchOn,
                     onClick = {
@@ -270,7 +266,7 @@ fun QrScannerScreen(
                     },
                     modifier = Modifier.weight(1f),
                 )
-                VocePixelButton(
+                VoceButton(
                     text = "Annulla",
                     isPrimary = false,
                     onClick = onCancel,
@@ -278,20 +274,20 @@ fun QrScannerScreen(
                 )
             }
         } else {
-            VocePixelPanel(modifier = Modifier.fillMaxWidth()) {
+            VocePanel(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "PERMESSO FOTOCAMERA NECESSARIO",
-                        color = VoceColorTokens.Attenzione,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
+                        text = "Permesso fotocamera necessario",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
                     )
                     Text(
                         text = "Concedi l'accesso alla fotocamera per scansionare il QR di Voce sul monitor del PC. Nessun audio viene registrato.",
-                        color = VoceColorTokens.TestoAvorio,
-                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
-                    VocePixelButton(
+                    VoceButton(
                         text = "Consenti fotocamera",
                         onClick = onRequestCamera,
                         modifier = Modifier.fillMaxWidth(),
@@ -299,7 +295,7 @@ fun QrScannerScreen(
                 }
             }
             Spacer(Modifier.weight(1f))
-            VocePixelButton(
+            VoceButton(
                 text = "Annulla",
                 isPrimary = false,
                 onClick = onCancel,
@@ -312,13 +308,12 @@ fun QrScannerScreen(
             onClick = { showManual = !showManual },
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
-                .heightIn(min = 40.dp),
+                .heightIn(min = 48.dp),
         ) {
             Text(
-                text = if (showManual) "NASCONDI CONNESSIONE MANUALE" else "CONNESSIONE MANUALE (URI)",
-                color = VoceColorTokens.TestoSecondario,
-                fontSize = 11.sp,
-                fontFamily = FontFamily.Monospace,
+                text = if (showManual) "Nascondi connessione manuale" else "Connessione manuale (URI)",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelLarge,
             )
         }
 
@@ -331,7 +326,7 @@ fun QrScannerScreen(
                 OutlinedTextField(
                     value = manualUri,
                     onValueChange = { manualUri = it },
-                    label = { Text("voce://v2?...", color = VoceColorTokens.TestoSecondario) },
+                    label = { Text("voce://v2?...", color = MaterialTheme.colorScheme.onSurfaceVariant) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.None,
@@ -339,19 +334,14 @@ fun QrScannerScreen(
                         keyboardType = KeyboardType.Uri,
                         imeAction = ImeAction.Done,
                     ),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = VoceColorTokens.TestoAvorio,
-                        unfocusedTextColor = VoceColorTokens.TestoAvorio,
-                        focusedBorderColor = VoceColorTokens.RossoAttivo,
-                        unfocusedBorderColor = VoceColorTokens.BordoSecondario,
-                    ),
+                    colors = OutlinedTextFieldDefaults.colors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                VocePixelButton(
+                VoceButton(
                     text = "Usa",
                     enabled = manualUri.isNotBlank(),
                     onClick = { if (manualUri.isNotBlank()) onQrDecoded(manualUri.trim()) },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }

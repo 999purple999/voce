@@ -14,13 +14,13 @@ namespace Voce.Desktop.Services;
 /// </summary>
 public static class BuildInfo
 {
-    public const string BuildId = "20261227-rc12";
+    public const string BuildId = "20261229-rc13";
     public const string ProtocolVersion = "voce-v2";
 
     public static string Version =>
         Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
         ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString()
-        ?? "1.6.0-rc12";
+        ?? "1.6.1-rc13";
 
     public static string ExecutablePath => Environment.ProcessPath ?? "(sconosciuto)";
     public static string RuntimeArch => RuntimeInformation.ProcessArchitecture.ToString();

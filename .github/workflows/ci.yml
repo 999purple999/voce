@@ -1,0 +1,180 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  JUST_VERSION: "1.60.0"
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  windows:
+    name: Windows build, tests and MSIX
+    runs-on: windows-2025
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "${{ env.PYTHON_VERSION }}"
+          cache: pip
+          cache-dependency-path: requirements-tools.txt
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just@${{ env.JUST_VERSION }}
+
+      - name: Cache NuGet and native outputs
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.nuget/packages
+            artifacts/native
+            windows/bin
+          key: windows-${{ runner.os }}-${{ hashFiles('windows/**/*.csproj', 'windows/Directory.Build.props', 'third_party/**/CMakeLists.txt', '.gitmodules') }}-${{ github.sha }}
+          restore-keys: |
+            windows-${{ runner.os }}-${{ hashFiles('windows/**/*.csproj', 'windows/Directory.Build.props', 'third_party/**/CMakeLists.txt', '.gitmodules') }}-
+
+      - name: Install Python tooling
+        run: python -m pip install -r requirements-tools.txt
+
+      - name: Bootstrap
+        shell: pwsh
+        run: just bootstrap
+
+      - name: Build native libraries
+        shell: pwsh
+        run: just build-native
+
+      - name: Build Windows publish
+        shell: pwsh
+        run: just build-windows
+
+      - name: Functional Windows tests
+        shell: pwsh
+        run: just test-windows
+
+      - name: Isolated performance test
+        shell: pwsh
+        run: |
+          dotnet --info
+          just test-perf
+
+      - name: Package Windows MSIX
+        shell: pwsh
+        run: just package-windows
+
+      - name: Upload Windows evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-build-evidence
+          if-no-files-found: warn
+          path: |
+            artifacts/windows/
+            artifacts/test-results/windows/
+            artifacts/test-results/windows-performance/
+            windows/dist/Voce.Desktop.msix
+            windows/bin/voce-publish/
+
+  license:
+    name: REUSE license compliance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install reuse
+        run: python -m pip install reuse==6.0.0
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just@${{ env.JUST_VERSION }}
+      - name: REUSE lint
+        run: just lint-license
+
+  android:
+    name: Android build and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 37 packages
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "${{ env.PYTHON_VERSION }}"
+          cache: pip
+          cache-dependency-path: requirements-tools.txt
+
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just@${{ env.JUST_VERSION }}
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: android-${{ runner.os }}-${{ hashFiles('android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties', 'android/**/build.gradle.kts', 'ml/model_manifest.json') }}
+          restore-keys: |
+            android-${{ runner.os }}-
+
+      - name: Install Python tooling
+        run: python -m pip install -r requirements-tools.txt
+
+      - name: Download or restore runtime models
+        run: just download-models
+
+      - name: Prepare minimal LiteRT smoke environment
+        run: |
+          python -m venv ml/.venv
+          ml/.venv/bin/python -m pip install -r ml/requirements-smoke.txt
+
+      - name: Verify runtime models (host CPU smoke)
+        run: just test-models
+
+      - name: Build Android APK
+        run: just build-android
+
+      - name: Android unit tests
+        run: just test-android
+
+      - name: Upload Android evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-evidence
+          if-no-files-found: warn
+          path: |
+            artifacts/android/
+            artifacts/test-results/android/

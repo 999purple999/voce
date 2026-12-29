@@ -1,0 +1,91 @@
+version = 1
+
+SPDX-PackageName = "voce-studio"
+SPDX-PackageSupplier = "999purple999"
+SPDX-PackageDownloadLocation = "https://github.com/999purple999/voce"
+SPDX-PackageComment = "GPL-3.0-or-later with the GPLv3 Section 7 additional permission in LICENSE-EXCEPTIONS.md; third-party and pending-weight notes in docs/license-matrix.md."
+
+[[annotations]]
+path = [
+  "README.md",
+  "CONTRIBUTING.md",
+  "LICENSE-EXCEPTIONS.md",
+  "NOTICE",
+  "justfile",
+  ".gitignore",
+  ".gitattributes",
+  ".gitmodules",
+  ".github/**",
+  "requirements-tools.txt",
+  "scripts/**",
+  "prototypes/**",
+  "docs/**",
+  "android/app/build.gradle.kts",
+  "android/app/proguard-rules.pro",
+  "android/apv/build.gradle.kts",
+  "android/audio/build.gradle.kts",
+  "android/build.gradle.kts",
+  "android/camera/build.gradle.kts",
+  "android/clock/build.gradle.kts",
+  "android/color/build.gradle.kts",
+  "android/design/build.gradle.kts",
+  "android/diagnostics/build.gradle.kts",
+  "android/inference/build.gradle.kts",
+  "android/settings.gradle.kts",
+  "android/transport/build.gradle.kts",
+  "android/gradle.properties",
+  "android/gradle/libs.versions.toml",
+  "android/**/src/**",
+  "windows/**",
+  "windows/Voce.sln",
+  "ml/*.py",
+  "ml/model_manifest.json",
+  "ml/requirements*.txt",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 999purple999"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = [
+  "android/gradlew",
+  "android/gradlew.bat",
+  "android/gradle/wrapper/gradle-wrapper.jar",
+  "android/gradle/wrapper/gradle-wrapper.properties",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Gradle, Inc. and contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = [
+  "windows/Assets/Luts/*.cube",
+  "windows/Assets/Luts/catalog.json",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 999purple999"
+SPDX-License-Identifier = "CC0-1.0"
+
+[[annotations]]
+path = [
+  "third_party/opus/**",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2001-2023 Xiph.Org, Skype Limited, Octasic, Jean-Marc Valin, Timothy B. Terriberry, CSIRO, Gregory Maxwell, Mark Borgerding, Erik de Castro Lopo, Mozilla, Amazon"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = [
+  "third_party/openapv/**",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2022 Samsung Electronics Co., Ltd."
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = [
+  "ml/runtime/models/*.tflite",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "Xiph.Org Foundation and VOCE Studio contributors (weights terms pending verification)"
+SPDX-License-Identifier = "LicenseRef-Voce-RNNoise-Weights-Pending"

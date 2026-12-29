@@ -23,7 +23,7 @@ public class OpenApvParityTests
     {
         string repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
         string sampleApv = Path.Combine(repoRoot, "docs", "test-vectors", "sample_synth_422_10.apv");
-        string refDecExe = Path.Combine(repoRoot, "windows", "native", "x64", "oapv_app_dec.exe");
+        string refDecExe = Path.Combine(AppContext.BaseDirectory, "oapv_app_dec.exe");
 
         Assert.True(File.Exists(sampleApv), $"Campione mancante: {sampleApv}");
         Assert.True(File.Exists(refDecExe), $"Decoder CLI mancante: {refDecExe}");

@@ -4,7 +4,7 @@
   "checkpoint_file": "rnnoise10Ga_12.pth",
   "checkpoint_epoch": 12,
   "checkpoint_loss": 0.039594510221779344,
-  "license": "BSD-3-Clause (codice Xiph RNNoise); nota su archivio pesi in docs/licenze.md",
+  "license": "BSD-3-Clause (RNNoise source/architecture); weight archive redistribution terms to verify - see docs/license-matrix.md",
   "inputs": [
     {
       "name": "features",
@@ -149,6 +149,35 @@
         "vad_max_abs_err": 0.12778747081756592,
         "vad_rmse": 0.01846274547278881
       }
+    }
+  },
+  "schema": 2,
+  "modelArchiveUrl": "https://media.xiph.org/rnnoise/models/rnnoise_data-0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37.tar.gz",
+  "licenseStatus": "weights redistribution terms pending maintainer verification; no authorized TFLite release channel yet",
+  "runtimeAssets": {
+    "rnnoise_fp32.tflite": {
+      "path": "models/rnnoise_fp32.tflite",
+      "bootstrapPath": "ml/runtime/models/rnnoise_fp32.tflite",
+      "bytes": 11552180,
+      "sha256": "f809a52f8a436c81196250d10ca8f94b2a30c6a1a3571ba6474ae7d8cbb0acbd",
+      "format": "TFLite v3 static single-frame RNNoise",
+      "downloadUrl": null
+    },
+    "rnnoise_fp16.tflite": {
+      "path": "models/rnnoise_fp16.tflite",
+      "bootstrapPath": "ml/runtime/models/rnnoise_fp16.tflite",
+      "bytes": 5798588,
+      "sha256": "e39da90728f9b4bbcb209409930e004e4d2d4c59b11602b81067da4671be7218",
+      "format": "TFLite v3 static single-frame RNNoise",
+      "downloadUrl": null
+    },
+    "rnnoise_int8.tflite": {
+      "path": "models/rnnoise_int8.tflite",
+      "bootstrapPath": "ml/runtime/models/rnnoise_int8.tflite",
+      "bytes": 2921672,
+      "sha256": "f0c90b4f60dc844799a7932340fe6de5ab5a7dd2c1f4a48da08610f06042aaa4",
+      "format": "TFLite v3 static single-frame RNNoise",
+      "downloadUrl": null
     }
   }
 }

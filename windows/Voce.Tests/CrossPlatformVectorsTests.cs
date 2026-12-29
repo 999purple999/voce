@@ -23,7 +23,6 @@ public sealed class CrossPlatformVectorsTests
         string[] candidates =
         [
             Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "docs", "test-vectors", "voce_vectors.json")),
-            @"C:\Users\franc\Documents\github\voce\docs\test-vectors\voce_vectors.json",
         ];
         string path = candidates.First(File.Exists);
         using var doc = JsonDocument.Parse(File.ReadAllText(path));

@@ -1,0 +1,8 @@
+# Python 3.12 tooling for scripts/gen_vectors.py, scripts/generate_luts.py and
+# scripts/measure_e2e_latency.py (normal developer/helper environment).
+cryptography==50.0.0
+numpy==2.4.6
+scipy==1.18.0
+soundfile==0.14.0
+# Optional only for `scripts/measure_e2e_latency.py --loopback` on Windows + VB-CABLE:
+# sounddevice==0.5.3

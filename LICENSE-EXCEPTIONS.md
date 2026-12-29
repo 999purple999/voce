@@ -57,4 +57,4 @@ library listed above or in [`NOTICE`](NOTICE).
     `scripts/generate_luts.py`, `CC0-1.0`);
   - `ml/` RNNoise source/architecture (`BSD-3-Clause`, Xiph.Org; upstream model
     weights archive documented in `ml/model_manifest.json` and
-    `docs/licenze.md`).
+    `docs/license-matrix.md`).

@@ -8,12 +8,15 @@ Generatore riproducibile delle 8 LUT creative originali 65x65x65 (.cube Iridas) 
 Ordinamento OpenColorIO (FileFormatIridasCube.cpp): R piu' veloce, G intermedio, B piu' lento.
 Dominio: [0.0, 1.0] -> [0.0, 1.0]. Nessuna dipende da librerie proprietarie.
 """
+import argparse
 import hashlib
 import json
 from pathlib import Path
 import numpy as np
 
-OUT_DIR = Path(r"C:\Users\franc\Documents\github\voce\windows\Assets\Luts")
+REPO_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_OUT_DIR = REPO_ROOT / "windows" / "Assets" / "Luts"
+OUT_DIR = DEFAULT_OUT_DIR
 SIZE = 65
 
 
@@ -155,6 +158,11 @@ def write_cube(path: Path, title: str, data: np.ndarray):
 
 
 def main():
+    global OUT_DIR
+    parser = argparse.ArgumentParser(description="Generate the eight VOCE 65^3 .cube LUTs and catalog.json.")
+    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR, help="Output directory (default: windows/Assets/Luts under the repository root).")
+    args = parser.parse_args()
+    OUT_DIR = args.out_dir.resolve()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     axis = np.linspace(0.0, 1.0, SIZE, dtype=np.float64)
     # Griglia con B più lento (asse 0), G intermedio (asse 1), R più veloce (asse 2)

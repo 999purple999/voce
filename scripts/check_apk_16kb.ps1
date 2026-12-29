@@ -1,11 +1,19 @@
-# Copyright (C) 2026 999purple999
+﻿# Copyright (C) 2026 999purple999
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Additional permission under GNU GPL v3 section 7: see LICENSE-EXCEPTIONS.md
 
 param(
-    [string]$ApkPath = "C:\Users\franc\Documents\github\voce\android\app\build\outputs\apk\debug\app-debug.apk",
-    [string]$AndroidRoot = "C:\Users\franc\Documents\github\voce\android"
+    [string]$ApkPath = "",
+    [string]$AndroidRoot = ""
 )
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($ApkPath)) {
+    $ApkPath = Join-Path $repoRoot "android\app\build\outputs\apk\debug\app-debug.apk"
+}
+if ([string]::IsNullOrWhiteSpace($AndroidRoot)) {
+    $AndroidRoot = Join-Path $repoRoot "android"
+}
 
 $ErrorActionPreference = "Stop"
 
@@ -60,7 +68,8 @@ $zip.Dispose()
 
 Write-Host "Totale librerie arm64-v8a controllate: $count"
 if (-not $allOk) {
-    Write-Host "ATTENZIONE: almeno una libreria .so non è allineata a 16 KB!" -ForegroundColor Yellow
+    Write-Host "ATTENZIONE: almeno una libreria .so non Ã¨ allineata a 16 KB!" -ForegroundColor Yellow
     exit 2
 }
 Write-Host "SUPERATO: tutte le librerie arm64-v8a hanno p_align >= 16384." -ForegroundColor Green
+

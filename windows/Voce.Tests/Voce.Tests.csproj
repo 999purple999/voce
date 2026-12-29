@@ -14,6 +14,8 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Voce.Platform\Voce.Platform.csproj" />
+    <ProjectReference Include="..\Voce.Linux.PipeWire\Voce.Linux.PipeWire.csproj" />
     <ProjectReference Include="..\Voce.Audio\Voce.Audio.csproj" />
     <ProjectReference Include="..\Voce.Hotspot\Voce.Hotspot.csproj" />
     <ProjectReference Include="..\Voce.Transport\Voce.Transport.csproj" />
@@ -24,4 +26,13 @@
     <ProjectReference Include="..\Voce.VirtualCamera.Source\Voce.VirtualCamera.Source.csproj" />
     <ProjectReference Include="..\Voce.Desktop\Voce.Desktop.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="$(VoceNativeDir)\oapv_app_dec.exe" Link="oapv_app_dec.exe" Condition="Exists('$(VoceNativeDir)\oapv_app_dec.exe')">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+  <Target Name="ValidateVoceNativeTests" BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('$(VoceNativeDir)\oapv_app_dec.exe')"
+           Text="oapv_app_dec.exe non trovato in $(VoceNativeDir). Esegui 'just build-native' prima dei test." />
+  </Target>
 </Project>

@@ -278,13 +278,16 @@ def main() -> None:
     manifest_path = os.path.join(base.BASE_DIR, "model_manifest.json")
     with open(manifest_path, "r", encoding="utf-8") as f:
         manifest = json.load(f)
-    manifest["artifacts"]["rnnoise_int8.tflite"] = {
+    artifacts = dict(manifest.get("artifacts", {}))
+    artifacts["rnnoise_int8.tflite"] = {
         "size_bytes": os.path.getsize(OUT_PATH),
         "sha256": base.sha256_file(OUT_PATH),
         "parity": p8,
     }
+    manifest["artifacts"] = artifacts
     with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
+        f.write("\n")
     print("Updated model_manifest.json")
 
 

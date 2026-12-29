@@ -40,14 +40,12 @@ from ai_edge_litert import schema_py_generated as schema
 from ai_edge_litert.interpreter import Interpreter
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-UPSTREAM_TAR = os.path.join(
-    BASE_DIR,
-    "upstream",
-    "rnnoise_data-0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37.tar.gz",
-)
+MODEL_CACHE = os.path.abspath(os.environ.get("VOCE_MODEL_CACHE", os.path.join(BASE_DIR, ".cache")))
+UPSTREAM_DIR = os.path.join(MODEL_CACHE, "upstream")
 EXPECTED_SHA256 = "0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37"
-CKPT_PATH = os.path.join(BASE_DIR, "upstream", "models", "rnnoise10Ga_12.pth")
-OUT_DIR = os.path.join(BASE_DIR, "out")
+UPSTREAM_TAR = os.path.join(UPSTREAM_DIR, f"rnnoise_data-{EXPECTED_SHA256}.tar.gz")
+CKPT_PATH = os.path.join(UPSTREAM_DIR, "rnnoise10Ga_12.pth")
+OUT_DIR = os.path.abspath(os.environ.get("VOCE_EXPORT_OUT", os.path.join(BASE_DIR, "out")))
 
 
 def sha256_file(path: str) -> str:
@@ -512,13 +510,29 @@ def main() -> None:
     p32 = verify_against_pytorch(sd, fp32_path, feats, num_frames=200)
     p16 = verify_against_pytorch(sd, fp16_path, feats, num_frames=200)
 
-    manifest = {
+    manifest_path = os.path.join(BASE_DIR, "model_manifest.json")
+    manifest = {}
+    if os.path.exists(manifest_path):
+        with open(manifest_path, "r", encoding="utf-8") as f:
+            manifest = json.load(f)
+    artifacts = dict(manifest.get("artifacts", {}))
+    artifacts["rnnoise_fp32.tflite"] = {
+        "size_bytes": os.path.getsize(fp32_path),
+        "sha256": sha256_file(fp32_path),
+        "parity": p32,
+    }
+    artifacts["rnnoise_fp16.tflite"] = {
+        "size_bytes": os.path.getsize(fp16_path),
+        "sha256": sha256_file(fp16_path),
+        "parity": p16,
+    }
+    manifest.setdefault("schema", 2)
+    manifest.update({
         "source_repo": "https://github.com/xiph/rnnoise",
         "model_archive_sha256": actual_sha,
         "checkpoint_file": "rnnoise10Ga_12.pth",
         "checkpoint_epoch": int(ckpt.get("epoch", -1)),
         "checkpoint_loss": float(ckpt.get("loss", -1.0)),
-        "license": "BSD-3-Clause (codice Xiph RNNoise); nota su archivio pesi in docs/licenze.md",
         "inputs": [
             {"name": "features", "shape": [1, 65], "dtype": "float32"},
             {"name": "conv1_state", "shape": [1, 130], "dtype": "float32"},
@@ -536,22 +550,11 @@ def main() -> None:
             {"name": "gru2_state_out", "shape": [1, 384], "dtype": "float32"},
             {"name": "gru3_state_out", "shape": [1, 384], "dtype": "float32"},
         ],
-        "artifacts": {
-            "rnnoise_fp32.tflite": {
-                "size_bytes": os.path.getsize(fp32_path),
-                "sha256": sha256_file(fp32_path),
-                "parity": p32,
-            },
-            "rnnoise_fp16.tflite": {
-                "size_bytes": os.path.getsize(fp16_path),
-                "sha256": sha256_file(fp16_path),
-                "parity": p16,
-            },
-        },
-    }
-    manifest_path = os.path.join(BASE_DIR, "model_manifest.json")
+        "artifacts": artifacts,
+    })
     with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
+        f.write("\n")
     print(f"Wrote {manifest_path}")
 
 

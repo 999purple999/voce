@@ -10,7 +10,10 @@ import kotlin.math.min
 import kotlin.math.pow
 
 /**
- * Token grafici VOCE Studio (1.2.0-rc2):
+ * Palette di fallback del tema Material 3 (usata quando il colore dinamico Material You
+ * non è attivo) e riferimento per le verifiche di contrasto WCAG AA. Le schermate usano
+ * esclusivamente MaterialTheme.colorScheme / typography / shapes.
+ *
  * Fondo #100A0D, pannelli #211418, accento #FF414D, testo #FFF1D6, secondario #D9B9B7.
  */
 object VoceColorTokens {

@@ -3,13 +3,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Additional permission under GNU GPL v3 section 7: see LICENSE-EXCEPTIONS.md
 
-"""Misura la latenza end-to-end reale per correlazione incrociata su 100 impulsi
-(Postilla 8.09) — NON dal ping!
+"""Misura la latenza end-to-end reale per correlazione incrociata su impulsi.
 
-Supporta due modalità:
+Supporta tre modalita':
   1. `--loopback`: riproduce 100 chirp/impulsi su `CABLE Input` e registra su
-     `CABLE Output` con clock comune WASAPI per verificare il solo percorso PC -> VB-CABLE.
-  2. `--wav-pair ref.wav rec.wav`: analizza due tracce già registrate con clock comune
+     `CABLE Output` a 48 kHz usando `sounddevice` (extra opzionale, non installato
+     dal requirements base) per verificare il solo percorso PC -> VB-CABLE.
+  2. `--generate-ref out.wav`: genera il file WAV di riferimento con gli impulsi.
+  3. `--wav-pair ref.wav rec.wav`: analizza due tracce gia' registrate con clock comune
      (es. impulso riprodotto su altoparlante -> microfono telefono -> Voce -> OBS -> file).
 
 Output: p50 / p95 / p99 in ms e numero di impulsi persi (dropout).
@@ -25,7 +26,7 @@ import soundfile as sf
 def make_chirp(sr: int = 48000, duration_s: float = 0.015) -> np.ndarray:
     n = int(sr * duration_s)
     t = np.arange(n, dtype=np.float32) / sr
-    # Chirp lineare 1–8 kHz, -18 dBFS, finestra Hann
+    # Chirp lineare 1-8 kHz, -18 dBFS, finestra Hann
     sig = sps.chirp(t, f0=1000.0, f1=8000.0, t1=duration_s, method="linear")
     win = np.hanning(n)
     return (0.125 * sig * win).astype(np.float32)
@@ -69,23 +70,115 @@ def analyze_pair(ref: np.ndarray, rec: np.ndarray, sr: int, pulse_starts: list[i
     }
 
 
+def make_reference(sr: int, pulses: int, period_ms: int) -> tuple[np.ndarray, list[int]]:
+    period = int(sr * period_ms / 1000)
+    tpl = make_chirp(sr)
+    lead = int(sr * 0.5)
+    buf = np.zeros(lead + pulses * period + sr, dtype=np.float32)
+    starts: list[int] = []
+    for i in range(pulses):
+        s = lead + i * period
+        buf[s:s + len(tpl)] = tpl
+        starts.append(s)
+    return buf, starts
+
+
+def run_loopback(sr: int, args: argparse.Namespace) -> None:
+    try:
+        import sounddevice as sd
+    except ImportError as exc:
+        raise SystemExit(
+            "--loopback richiede il pacchetto opzionale 'sounddevice' e VB-CABLE a 48 kHz. "
+            "Installalo con: python -m pip install sounddevice. In alternativa usa "
+            "'--generate-ref' e '--wav-pair'."
+        ) from exc
+
+    devices = list(sd.query_devices())
+    out_idx = next(
+        (i for i, d in enumerate(devices) if "CABLE Input" in str(d.get("name", "")) and d.get("max_output_channels", 0) > 0),
+        None,
+    )
+    in_idx = next(
+        (i for i, d in enumerate(devices) if "CABLE Output" in str(d.get("name", "")) and d.get("max_input_channels", 0) > 0),
+        None,
+    )
+    if out_idx is None or in_idx is None:
+        raise SystemExit("Dispositivi VB-CABLE non trovati (servono 'CABLE Input' e 'CABLE Output').")
+
+    out_info = devices[out_idx]
+    in_info = devices[in_idx]
+    if (
+        int(round(float(out_info.get("default_samplerate", 0)))) != sr
+        or int(round(float(in_info.get("default_samplerate", 0)))) != sr
+    ):
+        raise SystemExit(
+            f"VB-CABLE deve essere configurato a {sr} Hz su entrambi gli endpoint "
+            f"(trovati: CABLE Input={out_info.get('default_samplerate')}, "
+            f"CABLE Output={in_info.get('default_samplerate')})."
+        )
+
+    ref, starts = make_reference(sr, args.pulses, args.period_ms)
+    rec = np.zeros(len(ref), dtype=np.float32)
+    pos = {"read": 0, "write": 0}
+
+    def callback(indata, outdata, frames, _time, status):
+        if status:
+            print(f"audio status: {status}", file=sys.stderr)
+        r0 = pos["read"]
+        r1 = min(len(rec), r0 + frames)
+        if r1 > r0:
+            rec[r0:r1] = indata[: r1 - r0, 0]
+        pos["read"] = min(len(rec), r0 + frames)
+        w0 = pos["write"]
+        w1 = min(len(ref), w0 + frames)
+        if w1 > w0:
+            outdata[: w1 - w0, 0] = ref[w0:w1]
+        if w1 - w0 < frames:
+            outdata[w1 - w0 :, 0] = 0.0
+        pos["write"] = min(len(ref), w0 + frames)
+
+    try:
+        with sd.Stream(
+            device=(in_idx, out_idx),
+            samplerate=sr,
+            channels=1,
+            dtype="float32",
+            callback=callback,
+        ):
+            while pos["write"] < len(ref) and pos["read"] < len(ref):
+                sd.sleep(20)
+            sd.sleep(200)
+    except Exception as exc:
+        raise SystemExit(f"Loopback WASAPI fallito: {exc}") from exc
+
+    result = analyze_pair(ref, rec, sr, starts)
+    result["mode"] = "loopback"
+    print(json.dumps(result, indent=2))
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Misura latenza end-to-end Voce via correlazione su 100 impulsi.")
+    parser = argparse.ArgumentParser(description="Misura latenza end-to-end Voce via correlazione su impulsi.")
     parser.add_argument("--wav-pair", nargs=2, metavar=("REF", "REC"), help="Analizza coppia di file WAV con clock comune.")
     parser.add_argument("--pulses", type=int, default=100, help="Numero impulsi attesi (default 100).")
-    parser.add_argument("--period-ms", type=int, default=350, help="Intervallo tra impulsi in ms.")
+    parser.add_argument("--period-ms", type=int, default=350, help="Intervallo tra impulsi in ms (default 350).")
     parser.add_argument("--generate-ref", metavar="OUT_WAV", help="Genera file WAV di riferimento con 100 impulsi.")
+    parser.add_argument(
+        "--loopback",
+        action="store_true",
+        help="Misura il loopback WASAPI PC -> VB-CABLE (richiede sounddevice e CABLE a 48 kHz).",
+    )
     args = parser.parse_args()
 
+    if sum(bool(x) for x in (args.generate_ref, args.wav_pair, args.loopback)) > 1:
+        parser.error("Scegli una sola modalita': --generate-ref, --wav-pair oppure --loopback.")
+
     sr = 48000
-    period = int(sr * args.period_ms / 1000)
+    if args.loopback:
+        run_loopback(sr, args)
+        return
+
     if args.generate_ref:
-        tpl = make_chirp(sr)
-        lead = int(sr * 0.5)
-        buf = np.zeros(lead + args.pulses * period + sr, dtype=np.float32)
-        for i in range(args.pulses):
-            s = lead + i * period
-            buf[s:s + len(tpl)] = tpl
+        buf, _ = make_reference(sr, args.pulses, args.period_ms)
         sf.write(args.generate_ref, buf, sr, subtype="PCM_16")
         print(f"Generato {args.generate_ref} ({len(buf)/sr:.1f} s, {args.pulses} impulsi)")
         return
@@ -101,8 +194,12 @@ def main() -> None:
         # Individua gli onset in ref
         tpl = make_chirp(sr_ref)
         corr_ref = sps.correlate(ref, tpl, mode="valid", method="fft")
-        peaks, _ = sps.find_peaks(np.abs(corr_ref), distance=int(sr_ref * 0.2), prominence=float(np.max(np.abs(corr_ref)) * 0.4))
-        result = analyze_pair(ref, rec, sr_ref, [int(p) for p in peaks[:args.pulses]])
+        peaks, _ = sps.find_peaks(
+            np.abs(corr_ref),
+            distance=int(sr_ref * 0.2),
+            prominence=float(np.max(np.abs(corr_ref)) * 0.4),
+        )
+        result = analyze_pair(ref, rec, sr_ref, [int(p) for p in peaks[: args.pulses]])
         print(json.dumps(result, indent=2))
         return
 

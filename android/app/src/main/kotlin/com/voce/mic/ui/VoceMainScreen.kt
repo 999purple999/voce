@@ -8,8 +8,8 @@ import android.app.Activity
 import android.provider.Settings
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,17 +29,31 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -55,11 +70,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,21 +86,20 @@ import com.voce.mic.camera.ScreenLiveConfig
 import com.voce.mic.camera.VideoCapabilityFilter
 import com.voce.mic.design.BipolarAudioWaveform
 import com.voce.mic.design.SeparateDbfsMeter
-import com.voce.mic.design.VoceColorTokens
-import com.voce.mic.design.VocePixelButton
-import com.voce.mic.design.VocePixelLogo
-import com.voce.mic.design.VocePixelPanel
+import com.voce.mic.design.VoceButton
+import com.voce.mic.design.VoceLogo
+import com.voce.mic.design.VocePanel
 import com.voce.mic.inference.BackendMode
 import com.voce.mic.transport.UsbTetheringDiscovery
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Interfaccia mobile unificata stile OBS Studio (RC12):
- *  - STUDIO: unica dashboard con Preview, dock SORGENTI indipendenti (Fotocamera, Schermo, Microfono
- *    attivabili anche simultaneamente e a caldo), Mixer audio e selezione dispositivo PC.
- *  - DISPOSITIVI: elenco PC rilevati/salvati (astrazione dispositivo, non reti Wi-Fi raw) + USB-C.
- *  - OPZIONI: tutte le impostazioni Video (allineate all'hardware reale), Schermo Live, Audio/IA
- *    e Dispositivi/Connessione, salvate automaticamente.
+ * Interfaccia mobile Material 3:
+ *  - STUDIO: dashboard con preview, sorgenti indipendenti (Fotocamera, Schermo, Microfono),
+ *    mixer audio e selezione dispositivo PC.
+ *  - DISPOSITIVI: elenco PC rilevati/salvati + collegamento di riserva USB-C.
+ *  - OPZIONI: Video, Schermo Live, Audio/IA e Dispositivi/Connessione.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -159,16 +175,28 @@ fun VoceMainScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(VoceColorTokens.NeroVideo)
-                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { onToggleBlackout() }) },
+                .background(Color.Black)
+                .pointerInput(Unit) { detectTapGestures(onDoubleTap = { onToggleBlackout() }) }
+                .semantics { contentDescription = "Anteprima oscurata, encoder attivo" },
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = "PREVIEW OSCURATA · ENCODER ATTIVO\nDoppio tocco per riattivare",
-                color = VoceColorTokens.TestoSecondario.copy(alpha = 0.55f),
-                fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace,
-            )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(24.dp),
+            ) {
+                Text(
+                    text = "Anteprima oscurata · encoder attivo",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                TextButton(
+                    onClick = onToggleBlackout,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text("Riattiva anteprima")
+                }
+            }
         }
         return
     }
@@ -177,85 +205,109 @@ fun VoceMainScreen(
     val isMuted = state.phase == VoceUiPhase.MUTED
     val isStreaming = isLive || isMuted
     val isConnected = state.phase == VoceUiPhase.READY || isStreaming
-    val statusColor = when (state.phase) {
-        VoceUiPhase.LIVE, VoceUiPhase.READY -> VoceColorTokens.RossoAttivo
-        VoceUiPhase.MUTED, VoceUiPhase.ERROR, VoceUiPhase.PAIRING, VoceUiPhase.RECONNECTING -> VoceColorTokens.Attenzione
-        VoceUiPhase.DISCONNECTED -> VoceColorTokens.TestoSecondario
+    val phaseColor = when (state.phase) {
+        VoceUiPhase.LIVE, VoceUiPhase.READY -> MaterialTheme.colorScheme.primary
+        VoceUiPhase.MUTED, VoceUiPhase.ERROR, VoceUiPhase.PAIRING, VoceUiPhase.RECONNECTING -> MaterialTheme.colorScheme.tertiary
+        VoceUiPhase.DISCONNECTED -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(VoceColorTokens.Fondo)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-    ) {
-        // Header compatto
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(VoceColorTokens.Pannello)
-                .border(1.dp, VoceColorTokens.BordoSecondario)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            VocePixelLogo()
-            Text(
-                text = "VOCE",
-                color = VoceColorTokens.TestoAvorio,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-                letterSpacing = 1.5.sp,
-            )
-            Box(
-                modifier = Modifier
-                    .background(VoceColorTokens.Fondo)
-                    .border(1.dp, statusColor)
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-            ) {
-                Text(
-                    text = state.phase.label.uppercase(),
-                    color = statusColor,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
-                )
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 2.dp) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .heightIn(min = 64.dp)
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    VoceLogo()
+                    Text(
+                        text = "VOCE",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.5.sp,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Spacer(Modifier.weight(1f))
+                    TextButton(
+                        onClick = onOpenDetails,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .semantics { contentDescription = "Apri diagnostica tecnica" },
+                    ) {
+                        Text("DIAG", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
             }
-            Spacer(Modifier.weight(1f))
-            Box(
-                modifier = Modifier
-                    .heightIn(min = 44.dp)
-                    .border(1.dp, VoceColorTokens.BordoSecondario)
-                    .background(VoceColorTokens.Fondo)
-                    .clickable(onClick = onOpenDetails)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("DIAG", color = VoceColorTokens.TestoAvorio, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+        },
+        bottomBar = {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                VoceMobileTab.entries.forEach { tab ->
+                    val selected = state.activeTab == tab
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = { onTabChange(tab) },
+                        icon = {
+                            Icon(
+                                imageVector = when (tab) {
+                                    VoceMobileTab.MONITOR -> Icons.Rounded.Videocam
+                                    VoceMobileTab.AUDIO -> Icons.Rounded.Devices
+                                    VoceMobileTab.SETTINGS -> Icons.Rounded.Settings
+                                },
+                                contentDescription = null,
+                            )
+                        },
+                        label = { Text(tab.label, style = MaterialTheme.typography.labelMedium) },
+                        alwaysShowLabel = true,
+                        modifier = Modifier.semantics { role = Role.Tab },
+                    )
+                }
             }
-        }
-
-        // Contenuto scorrevole per tab
+        },
+    ) { innerPadding ->
         Column(
             modifier = Modifier
-                .weight(1f)
+                .fillMaxSize()
+                .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            // Nome completo del PC (mai troncato)
-            Text(
-                text = state.pcName,
-                color = VoceColorTokens.TestoAvorio,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = MaterialTheme.shapes.small,
+                    border = BorderStroke(1.dp, phaseColor),
+                ) {
+                    Text(
+                        text = state.phase.label.uppercase(),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        color = phaseColor,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                Text(
+                    text = state.pcName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
 
             if (state.errorBanner != null) {
-                VocePixelPanel(borderColor = VoceColorTokens.Attenzione) {
-                    Text(state.errorBanner, color = VoceColorTokens.Attenzione, fontSize = 12.sp)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                ) {
+                    Text(
+                        text = state.errorBanner,
+                        modifier = Modifier.padding(12.dp),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
                 }
             }
 
@@ -314,47 +366,51 @@ fun VoceMainScreen(
                 )
             }
         }
-
-        // Bottom Navigation Bar a 3 schede chiare
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(VoceColorTokens.Pannello)
-                .border(1.dp, VoceColorTokens.BordoSecondario)
-                .selectableGroup()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            VoceMobileTab.entries.forEach { tab ->
-                val active = state.activeTab == tab
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .border(1.dp, if (active) VoceColorTokens.RossoAttivo else VoceColorTokens.BordoSecondario)
-                        .background(if (active) VoceColorTokens.RossoAttivo else VoceColorTokens.Fondo)
-                        .semantics(mergeDescendants = true) {
-                            this.role = Role.Tab
-                            this.selected = active
-                        }
-                        .clickable { onTabChange(tab) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = tab.label,
-                        color = if (active) VoceColorTokens.TestoSuRosso else VoceColorTokens.TestoAvorio,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                    )
-                }
-            }
-        }
     }
 
     if (state.showDetails) {
         DiagnosticsBottomSheet(state = state, onDismiss = onCloseDetails)
     }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.semantics { heading() },
+    )
+}
+
+@Composable
+private fun OptionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun VoceChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        modifier = modifier.heightIn(min = 48.dp),
+    )
 }
 
 @Composable
@@ -382,81 +438,92 @@ private fun StudioUnifiedTab(
 ) {
     // 1. Preview live (Camera / Schermo / Dual)
     if (isStreaming && state.cameraEnabled) {
-        Box(
+        Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(210.dp)
-                .background(VoceColorTokens.NeroVideo)
-                .border(2.dp, VoceColorTokens.RossoAttivo),
+                .aspectRatio(16f / 9f),
+            shape = MaterialTheme.shapes.medium,
+            color = Color.Black,
+            border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
         ) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { ctx ->
-                    SurfaceView(ctx).apply {
-                        holder.addCallback(object : SurfaceHolder.Callback {
-                            override fun surfaceCreated(holder: SurfaceHolder) = onAttachPreviewSurface(holder.surface)
-                            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = onAttachPreviewSurface(holder.surface)
-                            override fun surfaceDestroyed(holder: SurfaceHolder) = onAttachPreviewSurface(null)
-                        })
+            Box(modifier = Modifier.fillMaxSize()) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { ctx ->
+                        SurfaceView(ctx).apply {
+                            holder.addCallback(object : SurfaceHolder.Callback {
+                                override fun surfaceCreated(holder: SurfaceHolder) = onAttachPreviewSurface(holder.surface)
+                                override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = onAttachPreviewSurface(holder.surface)
+                                override fun surfaceDestroyed(holder: SurfaceHolder) = onAttachPreviewSurface(null)
+                            })
+                        }
+                    },
+                )
+                if (state.screenEnabled) {
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(8.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = MaterialTheme.shapes.small,
+                    ) {
+                        Text(
+                            text = "Schermo live ${state.metrics.screenFps.toInt()} fps",
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
                     }
-                },
-            )
-            if (state.screenEnabled) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(8.dp)
-                        .background(VoceColorTokens.RossoAttivo)
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
-                ) {
-                    Text(
-                        text = "SCHERMO LIVE ${state.metrics.screenFps.toInt()} fps",
-                        color = VoceColorTokens.TestoSuRosso,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                    )
                 }
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(8.dp)
-                    .background(VoceColorTokens.Fondo.copy(alpha = 0.85f))
-                    .border(1.dp, VoceColorTokens.BordoSecondario)
-                    .clickable(onClick = onToggleBlackout)
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
-            ) {
-                Text("OSCURA", color = VoceColorTokens.TestoAvorio, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+                Button(
+                    onClick = onToggleBlackout,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(8.dp)
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = "Oscura anteprima" },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Black.copy(alpha = 0.72f),
+                        contentColor = Color.White,
+                    ),
+                ) {
+                    Text("Oscura", style = MaterialTheme.typography.labelMedium)
+                }
             }
         }
     } else if (isStreaming && state.screenEnabled) {
-        VocePixelPanel(borderColor = VoceColorTokens.RossoAttivo) {
+        VocePanel(borderColor = MaterialTheme.colorScheme.primary) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "SCHERMO IN DIRETTA · ${state.metrics.screenWidth}×${state.metrics.screenHeight} · ${state.metrics.screenFps.toInt()} fps · ${"%.1f".format(state.metrics.screenKbps / 1000.0)} Mbps",
-                    color = VoceColorTokens.RossoAttivo,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace,
+                    text = String.format(
+                        Locale.US,
+                        "Schermo in diretta · %d×%d · %d fps · %.1f Mbps",
+                        state.metrics.screenWidth,
+                        state.metrics.screenHeight,
+                        state.metrics.screenFps.toInt(),
+                        state.metrics.screenKbps / 1000.0,
+                    ),
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleSmall,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(6 to "6M", 10 to "10M", 16 to "16M").forEach { (bps, lbl) ->
-                        val active = state.screenConfig.bitrateMbps == bps
-                        FilterChip(
-                            selected = active,
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(6 to "6 Mbps", 10 to "10 Mbps", 16 to "16 Mbps").forEach { (bps, lbl) ->
+                        VoceChip(
+                            selected = state.screenConfig.bitrateMbps == bps,
                             onClick = { onScreenConfigChange(state.screenConfig.copy(bitrateMbps = bps)) },
-                            label = { Text(lbl, fontSize = 11.sp) },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VoceColorTokens.RossoAttivo, selectedLabelColor = VoceColorTokens.TestoSuRosso),
+                            label = lbl,
                         )
                     }
                     listOf(30, 60).forEach { fps ->
-                        val active = state.screenConfig.fps == fps
-                        FilterChip(
-                            selected = active,
+                        VoceChip(
+                            selected = state.screenConfig.fps == fps,
                             onClick = { onScreenConfigChange(state.screenConfig.copy(fps = fps)) },
-                            label = { Text("${fps}fps", fontSize = 11.sp) },
-                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VoceColorTokens.RossoAttivo, selectedLabelColor = VoceColorTokens.TestoSuRosso),
+                            label = "${fps} fps",
                         )
                     }
                 }
@@ -464,37 +531,52 @@ private fun StudioUnifiedTab(
         }
     }
 
-    // 2. Dock SORGENTI stile OBS (toggle indipendenti, anche simultanei e a caldo!)
-    VocePixelPanel {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("SORGENTI (ATTIVE INSIEME)", color = VoceColorTokens.RossoAttivo, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+    // 2. Dock sorgenti (toggle indipendenti, anche simultanei e a caldo)
+    VocePanel {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = "CONFIGURA →",
-                    color = VoceColorTokens.TestoSecondario,
-                    fontSize = 10.sp,
-                    fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.clickable(onClick = onOpenOptions).padding(4.dp),
+                    text = "Sorgenti",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
                 )
+                TextButton(
+                    onClick = onOpenOptions,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = "Configura sorgenti" },
+                ) {
+                    Text("Configura", style = MaterialTheme.typography.labelLarge)
+                }
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 SourceToggleTile(
-                    title = "CAMERA",
+                    title = "Camera",
                     subtitle = state.cameraConfig.summaryShort,
                     enabled = state.cameraEnabled,
                     onClick = { onCameraEnabledChange(!state.cameraEnabled) },
                     modifier = Modifier.weight(1f),
                 )
                 SourceToggleTile(
-                    title = "SCHERMO",
+                    title = "Schermo",
                     subtitle = state.screenConfig.summaryShort,
                     enabled = state.screenEnabled,
                     onClick = { onScreenEnabledChange(!state.screenEnabled) },
                     modifier = Modifier.weight(1f),
                 )
                 SourceToggleTile(
-                    title = "AUDIO",
-                    subtitle = "Opus 500k",
+                    title = "Audio",
+                    subtitle = "Opus 500 kbps",
                     enabled = state.micEnabled,
                     onClick = { onMicEnabledChange(!state.micEnabled) },
                     modifier = Modifier.weight(1f),
@@ -503,26 +585,34 @@ private fun StudioUnifiedTab(
         }
     }
 
-    // 3. Mixer Audio (solo quando Microfono è abilitato e in diretta: zero finti -96 dBFS!)
+    // 3. Mixer audio (solo quando microfono abilitato e in diretta)
     if (isStreaming && state.micEnabled) {
-        VocePixelPanel {
+        VocePanel {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Text(
-                        text = "MIXER AUDIO · ${state.metrics.verifiedBackend.label}",
-                        color = VoceColorTokens.TestoAvorio,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
+                        text = "Mixer audio · ${state.metrics.verifiedBackend.label}",
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() },
                     )
-                    Text(
-                        text = if (isMuted) "MUTO" else "ON",
-                        color = if (isMuted) VoceColorTokens.Attenzione else VoceColorTokens.Ok,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        modifier = Modifier.clickable(onClick = onMuteToggle).padding(4.dp),
-                    )
+                    TextButton(
+                        onClick = onMuteToggle,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .semantics { contentDescription = if (isMuted) "Riattiva audio" else "Metti in muto audio" },
+                    ) {
+                        Text(
+                            text = if (isMuted) "MUTO" else "ON",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (isMuted) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 }
                 BipolarAudioWaveform(
                     minColumns = state.metrics.waveformMin,
@@ -534,14 +624,21 @@ private fun StudioUnifiedTab(
                     rmsDbfs = state.metrics.meter.rmsDbfs,
                     peakDbfs = state.metrics.meter.peakDbfs,
                     clipping = state.metrics.meter.clipping,
-                    modifier = Modifier.fillMaxWidth().clickable(onClick = onClearClip),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClickLabel = "Azzera indicatore clipping", onClick = onClearClip)
+                        .heightIn(min = 48.dp),
                 )
-                Text("Gain: ${"%.1f".format(state.gainDb)} dB", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                Text(
+                    text = String.format(Locale.US, "Gain: %.1f dB", state.gainDb),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 Slider(
                     value = state.gainDb,
                     onValueChange = onGainChange,
                     valueRange = -12f..24f,
-                    colors = SliderDefaults.colors(thumbColor = VoceColorTokens.RossoAttivo, activeTrackColor = VoceColorTokens.RossoAttivo),
+                    modifier = Modifier.semantics { contentDescription = "Gain microfono" },
                 )
             }
         }
@@ -549,52 +646,66 @@ private fun StudioUnifiedTab(
 
     // 4. Telemetria compatta in diretta
     if (isStreaming) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             TelemetryTile(
-                label = "CAMERA",
+                label = "Camera",
                 value = if (state.cameraEnabled) "${state.metrics.videoFps.toInt()} fps" else "OFF",
-                sub = if (state.cameraEnabled) "${"%.1f".format(state.metrics.videoKbps / 1000.0)}M · NACK ${state.metrics.videoRetransmittedPackets}" else "—",
-                highlight = if (state.cameraEnabled) VoceColorTokens.RossoAttivo else VoceColorTokens.TestoSecondario,
+                sub = if (state.cameraEnabled) {
+                    String.format(Locale.US, "%.1fM · NACK %d", state.metrics.videoKbps / 1000.0, state.metrics.videoRetransmittedPackets)
+                } else {
+                    "—"
+                },
+                highlight = if (state.cameraEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
             TelemetryTile(
-                label = "SCHERMO",
+                label = "Schermo",
                 value = if (state.screenEnabled) "${state.metrics.screenFps.toInt()} fps" else "OFF",
-                sub = if (state.screenEnabled) "${"%.1f".format(state.metrics.screenKbps / 1000.0)}M" else "—",
-                highlight = if (state.screenEnabled) VoceColorTokens.RossoAttivo else VoceColorTokens.TestoSecondario,
+                sub = if (state.screenEnabled) String.format(Locale.US, "%.1fM", state.metrics.screenKbps / 1000.0) else "—",
+                highlight = if (state.screenEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
             TelemetryTile(
-                label = "OPUS",
+                label = "Opus",
                 value = if (state.micEnabled) "${state.metrics.opusEffectiveKbps.toInt()}k" else "OFF",
-                sub = if (state.micEnabled) "IA ${"%.1f".format(state.metrics.inferP50Ms)}ms" else "—",
-                highlight = if (state.micEnabled) VoceColorTokens.Ok else VoceColorTokens.TestoSecondario,
+                sub = if (state.micEnabled) String.format(Locale.US, "IA %.1f ms", state.metrics.inferP50Ms) else "—",
+                highlight = if (state.micEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f),
             )
         }
     }
 
-    // 5. Azione primaria: Selezione PC (se disconnesso) oppure Avvia/Ferma diretta
+    // 5. Azione primaria: selezione PC (se disconnesso) oppure avvia/ferma diretta
     if (!isConnected) {
         val topDevice = state.discoveredPcs.firstOrNull { it.canAutoConnect }
-        VocePixelPanel {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(state.statusDetail, color = VoceColorTokens.TestoSecondario, fontSize = 12.sp)
+        VocePanel {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = state.statusDetail,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 if (topDevice != null) {
-                    VocePixelButton(
+                    VoceButton(
                         text = "Connetti a ${topDevice.pcName}",
                         onClick = { onConnectSavedPc(topDevice.peerId) },
                         reducedMotion = reduceMotion,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        VocePixelButton(
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        VoceButton(
                             text = "Dispositivi",
                             isPrimary = false,
                             onClick = onOpenDevices,
                             modifier = Modifier.weight(1f),
                         )
-                        VocePixelButton(
+                        VoceButton(
                             text = "Abbina QR",
                             isPrimary = false,
                             onClick = onPairClick,
@@ -602,7 +713,7 @@ private fun StudioUnifiedTab(
                         )
                     }
                 } else {
-                    VocePixelButton(
+                    VoceButton(
                         text = "Abbina nuovo PC (QR)",
                         onClick = onPairClick,
                         reducedMotion = reduceMotion,
@@ -612,25 +723,28 @@ private fun StudioUnifiedTab(
             }
         }
     } else if (!isStreaming) {
-        VocePixelButton(
-            text = "AVVIA DIRETTA",
+        VoceButton(
+            text = "Avvia diretta",
             enabled = state.cameraEnabled || state.screenEnabled || state.micEnabled,
             onClick = onStartClick,
             reducedMotion = reduceMotion,
             modifier = Modifier.fillMaxWidth(),
         )
     } else {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             if (state.micEnabled) {
-                VocePixelButton(
-                    text = if (isMuted) "Riattiva Audio" else "Muto",
+                VoceButton(
+                    text = if (isMuted) "Riattiva audio" else "Muto",
                     isPrimary = false,
                     onClick = onMuteToggle,
                     modifier = Modifier.weight(1f),
                 )
             }
-            VocePixelButton(
-                text = "FERMA DIRETTA",
+            VoceButton(
+                text = "Ferma diretta",
                 onClick = onStopClick,
                 modifier = Modifier.weight(1f),
             )
@@ -646,20 +760,46 @@ private fun SourceToggleTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    OutlinedCard(
         modifier = modifier
-            .heightIn(min = 66.dp)
-            .background(if (enabled) VoceColorTokens.RossoAttivo.copy(alpha = 0.16f) else VoceColorTokens.Fondo)
-            .border(if (enabled) 2.dp else 1.dp, if (enabled) VoceColorTokens.RossoAttivo else VoceColorTokens.BordoSecondario)
+            .heightIn(min = 88.dp)
             .clickable(onClick = onClick)
-            .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
+            .semantics(mergeDescendants = true) {
+                role = Role.Switch
+                stateDescription = if (enabled) "Attivo" else "Disattivo"
+                contentDescription = "$title, $subtitle"
+            },
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = if (enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+        ),
+        border = BorderStroke(
+            if (enabled) 2.dp else 1.dp,
+            if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        ),
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(title, color = if (enabled) VoceColorTokens.TestoAvorio else VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-            Text(if (enabled) "ON" else "OFF", color = if (enabled) VoceColorTokens.RossoAttivo else VoceColorTokens.TestoSecondario, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                color = if (enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = if (enabled) "ON" else "OFF",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = if (enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        Text(subtitle, color = VoceColorTokens.TestoSecondario, fontSize = 9.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
     }
 }
 
@@ -677,95 +817,157 @@ private fun DevicesTab(
 ) {
     var showUsb by remember { mutableStateOf(false) }
 
-    VocePixelPanel {
+    VocePanel {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("PC DISPONIBILI E STORICO", color = VoceColorTokens.RossoAttivo, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    text = "AGGIORNA",
-                    color = VoceColorTokens.TestoAvorio,
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                    modifier = Modifier.clickable(onClick = onRefreshDevices).padding(4.dp),
+                    text = "PC disponibili e storico",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() },
                 )
+                TextButton(
+                    onClick = onRefreshDevices,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics { contentDescription = "Aggiorna elenco PC" },
+                ) {
+                    Text("Aggiorna", style = MaterialTheme.typography.labelLarge)
+                }
             }
             if (state.discoveredPcs.isEmpty()) {
                 Text(
                     text = "Nessun PC salvato. Abbina il tuo PC una sola volta con il QR: dalle prossime aperture si connetterà in automatico selezionandolo qui.",
-                    color = VoceColorTokens.TestoSecondario,
-                    fontSize = 12.sp,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
                 state.discoveredPcs.forEach { dev ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(VoceColorTokens.Fondo)
-                            .border(1.dp, if (dev.status == PcDeviceStatus.CONNECTED) VoceColorTokens.Ok else VoceColorTokens.BordoSecondario)
-                            .padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    OutlinedCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        border = BorderStroke(
+                            1.dp,
+                            if (dev.status == PcDeviceStatus.CONNECTED) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outlineVariant,
+                        ),
                     ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(dev.pcName, color = VoceColorTokens.TestoAvorio, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Text(
+                                text = dev.pcName,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
                             Text(
                                 text = "${dev.status.label} · ${dev.transportBadge}",
+                                style = MaterialTheme.typography.bodySmall,
                                 color = when (dev.status) {
-                                    PcDeviceStatus.CONNECTED -> VoceColorTokens.Ok
-                                    PcDeviceStatus.ONLINE, PcDeviceStatus.USB_READY -> VoceColorTokens.Attenzione
-                                    PcDeviceStatus.SAVED -> VoceColorTokens.TestoSecondario
+                                    PcDeviceStatus.CONNECTED -> MaterialTheme.colorScheme.tertiary
+                                    PcDeviceStatus.ONLINE, PcDeviceStatus.USB_READY -> MaterialTheme.colorScheme.primary
+                                    PcDeviceStatus.SAVED -> MaterialTheme.colorScheme.onSurfaceVariant
                                 },
-                                fontSize = 11.sp,
-                                fontFamily = FontFamily.Monospace,
                             )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                if (dev.canAutoConnect && dev.status != PcDeviceStatus.CONNECTED) {
+                                    TextButton(
+                                        onClick = { onConnectSavedPc(dev.peerId) },
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .semantics { contentDescription = "Connetti a ${dev.pcName}" },
+                                    ) {
+                                        Text("Connetti")
+                                    }
+                                }
+                                TextButton(
+                                    onClick = { onForgetPc(dev.peerId) },
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .semantics { contentDescription = "Rimuovi ${dev.pcName}" },
+                                ) {
+                                    Text("Rimuovi", color = MaterialTheme.colorScheme.error)
+                                }
+                            }
                         }
-                        if (dev.canAutoConnect && dev.status != PcDeviceStatus.CONNECTED) {
-                            Text(
-                                text = "CONNETTI",
-                                color = VoceColorTokens.Ok,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                fontFamily = FontFamily.Monospace,
-                                modifier = Modifier.clickable { onConnectSavedPc(dev.peerId) }.padding(8.dp),
-                            )
-                        }
-                        Text(
-                            text = "RIMUOVI",
-                            color = VoceColorTokens.Attenzione,
-                            fontSize = 10.sp,
-                            fontFamily = FontFamily.Monospace,
-                            modifier = Modifier.clickable { onForgetPc(dev.peerId) }.padding(8.dp),
-                        )
                     }
                 }
             }
-            VocePixelButton(text = "Abbina nuovo PC (QR)", onClick = onPairClick, modifier = Modifier.fillMaxWidth())
+            VoceButton(
+                text = "Abbina nuovo PC (QR)",
+                onClick = onPairClick,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 
     // Sezione USB-C avanzata collassabile
-    VocePixelPanel {
+    VocePanel {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable { showUsb = !showUsb },
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            TextButton(
+                onClick = { showUsb = !showUsb },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .semantics {
+                        role = Role.Button
+                        stateDescription = if (showUsb) "Espanso" else "Compresso"
+                    },
             ) {
-                Text("COLLEGAMENTO DI RISERVA USB-C", color = VoceColorTokens.TestoAvorio, fontSize = 11.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                Text(if (showUsb) "▲" else "▼", color = VoceColorTokens.TestoSecondario, fontSize = 12.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Collegamento di riserva USB-C",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(if (showUsb) "▲" else "▼", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             if (showUsb) {
-                Text(state.usbState.messageIt, color = VoceColorTokens.TestoSecondario, fontSize = 12.sp)
+                Text(
+                    text = state.usbState.messageIt,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 val code = state.pendingUsbPairingCode
                 if (code != null) {
-                    Text("CODICE: $code", color = VoceColorTokens.Ok, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        VocePixelButton(text = "Conferma", onClick = onConfirmUsbPairing, modifier = Modifier.weight(1f))
-                        VocePixelButton(text = "Rifiuta", isPrimary = false, onClick = onRejectUsbPairing, modifier = Modifier.weight(1f))
+                    Text(
+                        text = "Codice: $code",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        VoceButton(text = "Conferma", onClick = onConfirmUsbPairing, modifier = Modifier.weight(1f))
+                        VoceButton(text = "Rifiuta", isPrimary = false, onClick = onRejectUsbPairing, modifier = Modifier.weight(1f))
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    VocePixelButton(text = "Tethering USB", isPrimary = false, onClick = onOpenUsbSettings, modifier = Modifier.weight(1f))
-                    VocePixelButton(text = "Cerca USB", isPrimary = false, onClick = onSearchUsbNow, modifier = Modifier.weight(1f))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    VoceButton(text = "Tethering USB", isPrimary = false, onClick = onOpenUsbSettings, modifier = Modifier.weight(1f))
+                    VoceButton(text = "Cerca USB", isPrimary = false, onClick = onSearchUsbNow, modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -795,145 +997,201 @@ private fun FullOptionsTab(
     val fpsOptions = activeLens?.let { VideoCapabilityFilter.supportedFpsFor(it, state.cameraConfig.width, state.cameraConfig.height) } ?: listOf(30, 60)
     val stabOptions = activeLens?.let { VideoCapabilityFilter.supportedStabilizationModesFor(it) } ?: listOf("OFF", "EIS Only", "Tripod / Studio")
 
-    // 1. VIDEO (FOTOCAMERA — allineato alle capacità reali del telefono)
-    VocePixelPanel {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("1 · VIDEO (FOTOCAMERA)", color = VoceColorTokens.RossoAttivo, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+    // 1. Video (fotocamera, allineato alle capacità reali del telefono)
+    VocePanel {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionTitle("1 · Video (fotocamera)")
 
-            Text("Sensore / Lente", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OptionLabel("Sensore / lente")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 state.availableLenses.forEach { lens ->
-                    val sel = state.cameraConfig.lensId == lens.cameraId
-                    FilterChip(
-                        selected = sel,
+                    VoceChip(
+                        selected = state.cameraConfig.lensId == lens.cameraId,
                         onClick = { onCameraConfigChange(state.cameraConfig.copy(lensId = lens.cameraId)) },
-                        label = { Text(VideoCapabilityFilter.lensDisplayLabel(lens), fontSize = 11.sp) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VoceColorTokens.RossoAttivo, selectedLabelColor = VoceColorTokens.TestoSuRosso),
+                        label = VideoCapabilityFilter.lensDisplayLabel(lens),
                     )
                 }
             }
 
-            Text("Risoluzione (filtrata per lente)", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OptionLabel("Risoluzione (filtrata per lente)")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 resOptions.forEach { (w, h) ->
-                    val lbl = when { w >= 3840 -> "4K"; w >= 1920 -> "1080p"; else -> "720p" }
-                    val sel = state.cameraConfig.width == w && state.cameraConfig.height == h
-                    FilterChip(
-                        selected = sel,
+                    val lbl = when {
+                        w >= 3840 -> "4K"
+                        w >= 1920 -> "1080p"
+                        else -> "720p"
+                    }
+                    VoceChip(
+                        selected = state.cameraConfig.width == w && state.cameraConfig.height == h,
                         onClick = { onCameraConfigChange(state.cameraConfig.copy(width = w, height = h)) },
-                        label = { Text(lbl, fontSize = 12.sp) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VoceColorTokens.RossoAttivo, selectedLabelColor = VoceColorTokens.TestoSuRosso),
+                        label = lbl,
                     )
                 }
             }
 
-            Text("FPS massimi supportati", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OptionLabel("FPS massimi supportati")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 fpsOptions.forEach { fps ->
-                    FilterChip(
+                    VoceChip(
                         selected = state.cameraConfig.fps == fps,
                         onClick = { onCameraConfigChange(state.cameraConfig.copy(fps = fps)) },
-                        label = { Text("$fps fps", fontSize = 12.sp) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VoceColorTokens.RossoAttivo, selectedLabelColor = VoceColorTokens.TestoSuRosso),
+                        label = "$fps fps",
                     )
                 }
             }
 
-            Text("Bitrate Camera: ${state.cameraConfig.bitrateMbps} Mbps", color = VoceColorTokens.TestoAvorio, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+            Text(
+                text = "Bitrate camera: ${state.cameraConfig.bitrateMbps} Mbps",
+                style = MaterialTheme.typography.bodyMedium,
+            )
             Slider(
                 value = state.cameraConfig.bitrateMbps.toFloat(),
                 onValueChange = { onCameraConfigChange(state.cameraConfig.copy(bitrateMbps = it.roundToInt())) },
                 valueRange = 4f..45f,
-                colors = SliderDefaults.colors(thumbColor = VoceColorTokens.RossoAttivo, activeTrackColor = VoceColorTokens.RossoAttivo),
+                modifier = Modifier.semantics { contentDescription = "Bitrate camera" },
             )
 
-            Text("Codec Hardware", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OptionLabel("Codec hardware")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 listOf("HEVC_8" to "HEVC 8b HW", "HEVC_10" to "HEVC 10b", "APV" to "APV 4:2:2").forEach { (id, lbl) ->
-                    FilterChip(
+                    VoceChip(
                         selected = state.cameraConfig.codec == id,
                         onClick = { onCameraConfigChange(state.cameraConfig.copy(codec = id)) },
-                        label = { Text(lbl, fontSize = 11.sp) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VoceColorTokens.RossoAttivo, selectedLabelColor = VoceColorTokens.TestoSuRosso),
+                        label = lbl,
                     )
                 }
             }
 
-            Text("Stabilizzazione", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OptionLabel("Stabilizzazione")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 stabOptions.forEach { mode ->
-                    FilterChip(
+                    VoceChip(
                         selected = state.cameraConfig.stabilization == mode,
                         onClick = { onCameraConfigChange(state.cameraConfig.copy(stabilization = mode)) },
-                        label = { Text(mode, fontSize = 11.sp) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VoceColorTokens.RossoAttivo, selectedLabelColor = VoceColorTokens.TestoSuRosso),
+                        label = mode,
                     )
                 }
             }
 
-            Text("Zoom: ${"%.1f".format(state.cameraConfig.zoom)}x", color = VoceColorTokens.TestoAvorio, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+            Text(
+                text = String.format(Locale.US, "Zoom: %.1fx", state.cameraConfig.zoom),
+                style = MaterialTheme.typography.bodyMedium,
+            )
             Slider(
                 value = state.cameraConfig.zoom,
                 onValueChange = { onCameraConfigChange(state.cameraConfig.copy(zoom = it)) },
                 valueRange = 0.6f..5.0f,
-                colors = SliderDefaults.colors(thumbColor = VoceColorTokens.RossoAttivo, activeTrackColor = VoceColorTokens.RossoAttivo),
+                modifier = Modifier.semantics { contentDescription = "Zoom camera" },
             )
-            OptionSwitchRow("Full Sensor / Open Gate", state.cameraConfig.fullSensor) {
+            OptionSwitchRow("Full sensor / Open Gate", state.cameraConfig.fullSensor) {
                 onCameraConfigChange(state.cameraConfig.copy(fullSensor = it))
             }
         }
     }
 
-    // 2. SCHERMO (configurabile live senza fermare la sessione!)
-    VocePixelPanel {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("2 · SCHERMO (LIVE)", color = VoceColorTokens.RossoAttivo, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+    // 2. Schermo (configurabile live senza fermare la sessione)
+    VocePanel {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "2 · Schermo (live)",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.semantics { heading() },
+                )
                 if (isStreaming && state.screenEnabled) {
-                    Text("MODIFICA LIVE ATTIVA", color = VoceColorTokens.Ok, fontSize = 9.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text(
+                        text = "Modifica live attiva",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
                 }
             }
-            Text("Risoluzione", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OptionLabel("Risoluzione")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 listOf("720p", "1080p", "Nativo").forEach { res ->
-                    FilterChip(
+                    VoceChip(
                         selected = state.screenConfig.resolution == res,
                         onClick = { onScreenConfigChange(state.screenConfig.copy(resolution = res)) },
-                        label = { Text(res, fontSize = 12.sp) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VoceColorTokens.RossoAttivo, selectedLabelColor = VoceColorTokens.TestoSuRosso),
+                        label = res,
                     )
                 }
             }
-            Text("FPS Schermo", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OptionLabel("FPS schermo")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 listOf(30, 60).forEach { fps ->
-                    FilterChip(
+                    VoceChip(
                         selected = state.screenConfig.fps == fps,
                         onClick = { onScreenConfigChange(state.screenConfig.copy(fps = fps)) },
-                        label = { Text("$fps fps", fontSize = 12.sp) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VoceColorTokens.RossoAttivo, selectedLabelColor = VoceColorTokens.TestoSuRosso),
+                        label = "$fps fps",
                     )
                 }
             }
-            Text("Bitrate Schermo: ${state.screenConfig.bitrateMbps} Mbps", color = VoceColorTokens.TestoAvorio, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+            Text(
+                text = "Bitrate schermo: ${state.screenConfig.bitrateMbps} Mbps",
+                style = MaterialTheme.typography.bodyMedium,
+            )
             Slider(
                 value = state.screenConfig.bitrateMbps.toFloat(),
                 onValueChange = { onScreenConfigChange(state.screenConfig.copy(bitrateMbps = it.roundToInt())) },
                 valueRange = 4f..20f,
-                colors = SliderDefaults.colors(thumbColor = VoceColorTokens.RossoAttivo, activeTrackColor = VoceColorTokens.RossoAttivo),
+                modifier = Modifier.semantics { contentDescription = "Bitrate schermo" },
             )
-            Text("Orientamento", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OptionLabel("Orientamento")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 listOf("Auto", "Verticale", "Orizzontale").forEach { ori ->
-                    FilterChip(
+                    VoceChip(
                         selected = state.screenConfig.orientation == ori,
                         onClick = { onScreenConfigChange(state.screenConfig.copy(orientation = ori)) },
-                        label = { Text(ori, fontSize = 11.sp) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VoceColorTokens.RossoAttivo, selectedLabelColor = VoceColorTokens.TestoSuRosso),
+                        label = ori,
                     )
                 }
             }
-            VocePixelButton(
+            VoceButton(
                 text = "Test pattern 60 fps",
                 isPrimary = false,
                 onClick = { onShowMotionTestOverlayChange(true) },
@@ -942,60 +1200,85 @@ private fun FullOptionsTab(
         }
     }
 
-    // 3. AUDIO & IA
-    VocePixelPanel {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("3 · AUDIO & IA", color = VoceColorTokens.RossoAttivo, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-            Text("Gain microfono: ${"%.1f".format(state.gainDb)} dB", color = VoceColorTokens.TestoAvorio, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+    // 3. Audio e IA
+    VocePanel {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionTitle("3 · Audio e IA")
+            Text(
+                text = String.format(Locale.US, "Gain microfono: %.1f dB", state.gainDb),
+                style = MaterialTheme.typography.bodyMedium,
+            )
             Slider(
                 value = state.gainDb,
                 onValueChange = onGainChange,
                 valueRange = -12f..24f,
-                colors = SliderDefaults.colors(thumbColor = VoceColorTokens.RossoAttivo, activeTrackColor = VoceColorTokens.RossoAttivo),
+                modifier = Modifier.semantics { contentDescription = "Gain microfono" },
             )
-            Text("Backend RNNoise IA", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OptionLabel("Backend RNNoise IA")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 BackendMode.entries.forEach { mode ->
-                    FilterChip(
+                    VoceChip(
                         selected = state.backendMode == mode,
                         onClick = { onBackendModeChange(mode) },
-                        label = { Text(mode.label, fontSize = 11.sp) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VoceColorTokens.RossoAttivo, selectedLabelColor = VoceColorTokens.TestoSuRosso),
+                        label = mode.label,
                     )
                 }
             }
-            Text("Modello LiteRT", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("models/rnnoise_fp16.tflite" to "FP16", "models/rnnoise_int8.tflite" to "INT8", "models/rnnoise_fp32.tflite" to "FP32").forEach { (path, lbl) ->
-                    FilterChip(
+            OptionLabel("Modello LiteRT")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                listOf(
+                    "models/rnnoise_fp16.tflite" to "FP16",
+                    "models/rnnoise_int8.tflite" to "INT8",
+                    "models/rnnoise_fp32.tflite" to "FP32",
+                ).forEach { (path, lbl) ->
+                    VoceChip(
                         selected = state.modelAsset == path,
                         onClick = { onModelAssetChange(path) },
-                        label = { Text(lbl, fontSize = 11.sp) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VoceColorTokens.RossoAttivo, selectedLabelColor = VoceColorTokens.TestoSuRosso),
+                        label = lbl,
                     )
                 }
             }
-            OptionSwitchRow("High-Pass Filter (80 Hz)", state.highPassEnabled) { onDspFlagsChange(it, state.gateEnabled, state.compressorEnabled) }
-            OptionSwitchRow("Noise Gate", state.gateEnabled) { onDspFlagsChange(state.highPassEnabled, it, state.compressorEnabled) }
-            OptionSwitchRow("Compressore dinamico", state.compressorEnabled) { onDspFlagsChange(state.highPassEnabled, state.gateEnabled, it) }
+            OptionSwitchRow("High-Pass Filter (80 Hz)", state.highPassEnabled) {
+                onDspFlagsChange(it, state.gateEnabled, state.compressorEnabled)
+            }
+            OptionSwitchRow("Noise Gate", state.gateEnabled) {
+                onDspFlagsChange(state.highPassEnabled, it, state.compressorEnabled)
+            }
+            OptionSwitchRow("Compressore dinamico", state.compressorEnabled) {
+                onDspFlagsChange(state.highPassEnabled, state.gateEnabled, it)
+            }
             OptionSwitchRow("Ascolta originale (bypass IA)", state.compareOriginal, onCompareOriginalChange)
         }
     }
 
-    // 4. DISPOSITIVI & CONNESSIONE
-    VocePixelPanel {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("4 · DISPOSITIVI & CONNESSIONE", color = VoceColorTokens.RossoAttivo, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+    // 4. Dispositivi e connessione
+    VocePanel {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionTitle("4 · Dispositivi e connessione")
             OptionSwitchRow("Connessione automatica all'avvio", state.autoConnectOnLaunch, onAutoConnectPrefChange)
             OptionSwitchRow("Riconnessione automatica su caduta", state.autoReconnectOnDrop, onAutoReconnectPrefChange)
-            Text("Preferenza trasporto", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OptionLabel("Preferenza trasporto")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 AndroidTransportPref.entries.forEach { pref ->
-                    FilterChip(
+                    VoceChip(
                         selected = state.transportPref == pref,
                         onClick = { onTransportPrefChange(pref) },
-                        label = { Text(pref.label, fontSize = 11.sp) },
-                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = VoceColorTokens.RossoAttivo, selectedLabelColor = VoceColorTokens.TestoSuRosso),
+                        label = pref.label,
                     )
                 }
             }
@@ -1003,8 +1286,8 @@ private fun FullOptionsTab(
             OptionSwitchRow("CPU attiva a schermo spento", state.usePartialWakeLock, onWakeLockChange)
             Text(
                 text = "Tutte le preferenze vengono salvate localmente e ripristinate automaticamente.",
-                color = VoceColorTokens.TestoSecondario,
-                fontSize = 11.sp,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -1013,15 +1296,27 @@ private fun FullOptionsTab(
 @Composable
 private fun OptionSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            )
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, color = VoceColorTokens.TestoAvorio, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(checkedThumbColor = VoceColorTokens.RossoAttivo),
+            onCheckedChange = null,
         )
     }
 }
@@ -1032,26 +1327,75 @@ private fun DiagnosticsBottomSheet(state: VoceUiState, onDismiss: () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = VoceColorTokens.Pannello,
+        containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("DIAGNOSTICA TECNICA", color = VoceColorTokens.RossoAttivo, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+            Text(
+                text = "Diagnostica tecnica",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.semantics { heading() },
+            )
             val m = state.metrics
-            Text("Encoder: ${m.encoderName} (${if (m.encoderHw) "HW" else "SW"}) · ${m.encoderProfile}", color = VoceColorTokens.TestoAvorio, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
-            Text("Camera: ${m.cameraFramesProduced} prod · ${m.videoFramesSent} tx · ${m.videoFramesDropped} drop · ${m.cameraColorCurve}", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Text("Schermo: ${m.screenFramesSent} tx · ${m.screenFramesDropped} drop · ${m.screenWidth}×${m.screenHeight} · ${m.screenConsentState}", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Text("NACK ritrasmessi: ${m.videoRetransmittedPackets} · IDR rx: ${m.idrRequestsReceived}", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Text("Audio IA: ${m.verifiedBackend.label} · p50=${"%.2f".format(m.inferP50Ms)}ms p95=${"%.2f".format(m.inferP95Ms)}ms", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Text("Opus: ${m.opusEffectiveKbps.toInt()} kbps · lookahead ${m.opusLookaheadSamples} camp.", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-            Text("Batteria: ${m.batteryPercent}% · ${"%.1f".format(m.batteryTempC)}°C · ${m.thermalLabel}", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            Text(
+                text = "Encoder: ${m.encoderName} (${if (m.encoderHw) "HW" else "SW"}) · ${m.encoderProfile}",
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                text = "Camera: ${m.cameraFramesProduced} prod · ${m.videoFramesSent} tx · ${m.videoFramesDropped} drop · ${m.cameraColorCurve}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = "Schermo: ${m.screenFramesSent} tx · ${m.screenFramesDropped} drop · ${m.screenWidth}×${m.screenHeight} · ${m.screenConsentState}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = "NACK ritrasmessi: ${m.videoRetransmittedPackets} · IDR rx: ${m.idrRequestsReceived}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = String.format(
+                    Locale.US,
+                    "Audio IA: %s · p50=%.2f ms p95=%.2f ms",
+                    m.verifiedBackend.label,
+                    m.inferP50Ms,
+                    m.inferP95Ms,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = "Opus: ${m.opusEffectiveKbps.toInt()} kbps · lookahead ${m.opusLookaheadSamples} camp.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = String.format(
+                    Locale.US,
+                    "Batteria: %d%% · %.1f °C · %s",
+                    m.batteryPercent,
+                    m.batteryTempC,
+                    m.thermalLabel,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (state.wifiInfo != null) {
-                Text("Link: ${state.wifiInfo.bandLabel} · ${state.wifiInfo.frequencyMhz} MHz · ${state.wifiInfo.standardLabel} · ${state.wifiInfo.linkSpeedMbps} Mbps", color = VoceColorTokens.TestoSecondario, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+                Text(
+                    text = "Link: ${state.wifiInfo.bandLabel} · ${state.wifiInfo.frequencyMhz} MHz · ${state.wifiInfo.standardLabel} · ${state.wifiInfo.linkSpeedMbps} Mbps",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Spacer(Modifier.height(16.dp))
         }
@@ -1066,16 +1410,35 @@ private fun TelemetryTile(
     highlight: Color,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .background(VoceColorTokens.Pannello)
-            .border(1.dp, VoceColorTokens.BordoSecondario)
-            .padding(8.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+    Card(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
     ) {
-        Text(text = label, color = VoceColorTokens.TestoSecondario, fontSize = 9.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
-        Text(text = value, color = highlight, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace, maxLines = 1)
-        Text(text = sub, color = VoceColorTokens.TestoSecondario, fontSize = 9.sp, fontFamily = FontFamily.Monospace, maxLines = 1)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = label,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+            )
+            Text(
+                text = value,
+                color = highlight,
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                text = sub,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -1098,8 +1461,8 @@ private fun Motion60FpsTestOverlay(onClose: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(VoceColorTokens.NeroVideo)
-            .clickable(onClick = onClose)
+            .background(Color.Black)
+            .clickable(onClickLabel = "Chiudi test", onClick = onClose)
             .padding(24.dp),
     ) {
         Column(
@@ -1108,38 +1471,33 @@ private fun Motion60FpsTestOverlay(onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = "FRAME #$frameCount",
-                color = VoceColorTokens.RossoAttivo,
-                fontSize = 36.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
+                text = "Frame #$frameCount",
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.headlineLarge,
             )
             Text(
-                text = "t=${"%.2f".format(sec)} s · ${"%.1f".format(measuredFps)} fps UI",
-                color = VoceColorTokens.TestoAvorio,
-                fontSize = 18.sp,
-                fontFamily = FontFamily.Monospace,
+                text = String.format(Locale.US, "t=%.2f s · %.1f fps UI", sec, measuredFps),
+                color = Color.White,
+                style = MaterialTheme.typography.titleLarge,
             )
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
-                    .background(VoceColorTokens.Pannello)
-                    .border(1.dp, VoceColorTokens.BordoSecondario),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
             ) {
                 Box(
                     modifier = Modifier
                         .offset { IntOffset((phase / 900f * 700f).roundToInt(), 0) }
                         .width(64.dp)
                         .height(48.dp)
-                        .background(VoceColorTokens.RossoAttivo),
+                        .background(MaterialTheme.colorScheme.primary),
                 )
             }
             Text(
                 text = "Tocca ovunque per chiudere il test",
-                color = VoceColorTokens.TestoSecondario,
-                fontSize = 12.sp,
-                fontFamily = FontFamily.Monospace,
+                color = Color.White.copy(alpha = 0.8f),
+                style = MaterialTheme.typography.bodyMedium,
             )
         }
     }

@@ -4,10 +4,14 @@
 
 param(
     [int]$DurationSec = 10,
-    [string]$OutDir = "C:\Users\franc\Documents\github\voce\docs\perf"
+    [string]$OutDir = ""
 )
 
 $ErrorActionPreference = "Stop"
+$repoRoot = Split-Path -Parent $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($OutDir)) {
+    $OutDir = Join-Path $repoRoot "artifacts\perf\hyperos"
+}
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $adb = (Get-Command adb -ErrorAction SilentlyContinue).Source
 if (-not $adb) { $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" }
