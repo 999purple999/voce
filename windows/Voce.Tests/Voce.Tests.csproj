@@ -14,6 +14,8 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Voce.Platform\Voce.Platform.csproj" />
+    <ProjectReference Include="..\Voce.Linux.PipeWire\Voce.Linux.PipeWire.csproj" />
     <ProjectReference Include="..\Voce.Audio\Voce.Audio.csproj" />
     <ProjectReference Include="..\Voce.Hotspot\Voce.Hotspot.csproj" />
     <ProjectReference Include="..\Voce.Transport\Voce.Transport.csproj" />

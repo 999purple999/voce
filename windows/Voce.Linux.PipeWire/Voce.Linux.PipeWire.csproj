@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Voce.Linux.PipeWire</RootNamespace>
+    <AssemblyName>Voce.Linux.PipeWire</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Voce.Platform\Voce.Platform.csproj" />
+  </ItemGroup>
+</Project>
