@@ -1,0 +1,16 @@
+VOCE Studio — RNNoise model weights and exported LiteRT models
+
+Status: PENDING MAINTAINER VERIFICATION (not a grant of license).
+
+The RNNoise source code and architecture are distributed by Xiph.Org under
+BSD-3-Clause. The upstream model archive referenced by ml/model_manifest.json
+(`rnnoise_data-0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37.tar.gz`,
+from https://media.xiph.org/rnnoise/models/) contains weights and generated
+data but no separate LICENSE file in the archive. The repository's
+`ml/runtime/models/*.tflite` files are project-generated exports derived from
+that archive.
+
+Redistribution terms for those weights and derived TFLite files must be
+confirmed with the upstream project / maintainer before they are treated as a
+specific SPDX license. Until then this LicenseRef records the provenance and
+the pending decision without asserting BSD-3-Clause for the weights.

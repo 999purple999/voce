@@ -2,8 +2,8 @@ VOCE Studio A/V
 Copyright (C) 2026 999purple999
 
 This software is licensed under the GNU General Public License v3.0 or later
-(SPDX-License-Identifier: GPL-3.0-or-later), with an additional permission
-under GPLv3 Section 7 described in LICENSE-EXCEPTIONS.md.
+(GPL-3.0-or-later), with an additional permission under GPLv3 Section 7
+described in LICENSE-EXCEPTIONS.md.
 
 See LICENSE for the full text of the GNU General Public License v3.0.
 See docs/licenze.md for additional Italian-language licensing documentation.
@@ -80,9 +80,9 @@ Third-Party Components and Attributions
   License: Apache-2.0
   Source: https://xunit.net/
 
---- Native Libraries & Submodules (third_party/, windows/native/x64/) ---
+--- Native Libraries & Submodules (third_party/, built into artifacts/native/) ---
 
-- OpenAPV (oapv.dll, oapv_app_dec.exe, oapv_app_enc.exe)
+- OpenAPV (oapv.dll, oapv_app_dec.exe)
   Version: v1.1.4.0 (commit c1d5c27c43b38345d9caa4fab23fb77384ec5179)
   Copyright (c) 2022 Samsung Electronics Co., Ltd.
   License: BSD-3-Clause (see third_party/openapv/LICENSE)
@@ -98,9 +98,10 @@ Third-Party Components and Attributions
 
 --- Machine Learning & Assets (ml/, windows/Assets/Luts/) ---
 
-- Xiph RNNoise (architecture and exported LiteRT models in android/inference/src/main/assets/models/)
+- Xiph RNNoise (architecture and exported LiteRT models staged from ml/runtime/models/ into generated Android assets)
   Upstream archive SHA-256: 0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37
-  License: BSD-3-Clause (source code); see ml/model_manifest.json and docs/licenze.md.
+  License: BSD-3-Clause (source code); weight archive and exported TFLite redistribution terms are still
+  pending maintainer verification. See ml/model_manifest.json and docs/licenze.md.
   Source: https://github.com/xiph/rnnoise
 
 - VOCE Creative 3D LUTs (windows/Assets/Luts/*.cube, 8 x 65^3 Iridas .cube)
