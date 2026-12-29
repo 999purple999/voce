@@ -30,7 +30,7 @@ test-models:
     @{{mlpy}} scripts/verify_runtime_models.py
 
 build-android: download-models
-    @{{ if os() == "windows" { "Set-Location android; & .\\gradlew.bat --no-daemon --console=plain :app:assembleDebug; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }" } else { "cd android && ./gradlew --no-daemon --console=plain :app:assembleDebug" } }}
+    @{{ if os() == "windows" { "Set-Location android; & .\\gradlew.bat --no-daemon --console=plain :app:assembleDebug; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }" } else { "cd android && sh ./gradlew --no-daemon --console=plain :app:assembleDebug" } }}
     @{{py}} scripts/copy_apk.py
 
 test-windows: build-native
@@ -40,7 +40,7 @@ test-perf: build-native
     @dotnet test windows/Voce.Tests/Voce.Tests.csproj -c Release --filter "Category=Performance" --logger "trx;LogFileName=windows-performance.trx" --logger "console;verbosity=normal" --results-directory artifacts/test-results/windows-performance --nologo
 
 test-android: download-models
-    @{{ if os() == "windows" { "Set-Location android; & .\\gradlew.bat --no-daemon --console=plain testDebugUnitTest; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }" } else { "cd android && ./gradlew --no-daemon --console=plain testDebugUnitTest" } }}
+    @{{ if os() == "windows" { "Set-Location android; & .\\gradlew.bat --no-daemon --console=plain testDebugUnitTest; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }" } else { "cd android && sh ./gradlew --no-daemon --console=plain testDebugUnitTest" } }}
     @{{py}} scripts/collect_gradle_reports.py
 
 test: test-windows test-android

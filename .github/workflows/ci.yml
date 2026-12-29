@@ -36,7 +36,7 @@ jobs:
 
       - uses: taiki-e/install-action@v2
         with:
-          tool: just@${{ env.JUST_VERSION }},reuse@6.0.0
+          tool: just@${{ env.JUST_VERSION }}
 
       - name: Cache NuGet and native outputs
         uses: actions/cache@v4
@@ -127,7 +127,7 @@ jobs:
       - uses: android-actions/setup-android@v3
 
       - name: Install Android SDK 37 packages
-        run: sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "platform-tools"
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
 
       - uses: actions/setup-python@v5
         with:

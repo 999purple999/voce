@@ -52,6 +52,10 @@ Per l'elenco delle prove eseguite e di quelle ancora manuali vedi [Verifica](Ver
   disponibile. Resta escluso finché non viene richiesto esplicitamente.
 - **Qt:** mantenuto nel confronto dell'ADR come alternativa soprattutto per un backend
   Linux nativo; non è la proposta di migrazione UI.
+- **Wiki GitHub (#7):** la Wiki è abilitata sul repository ma il repository Git
+  `voce.wiki.git` non esiste ancora finché non viene creata la prima pagina dalla UI
+  web. Le pagine sono pronte in `docs/wiki/` e la pubblicazione è la ricetta esplicita
+  `just publish-wiki` (testata in `--dry-run`); manca solo l'inizializzazione web.
 
 ## 4. Note operative
 
