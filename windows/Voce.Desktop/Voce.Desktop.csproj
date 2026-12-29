@@ -4,9 +4,9 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>Voce.Desktop</RootNamespace>
     <AssemblyName>Voce.Desktop</AssemblyName>
-    <Version>1.6.0-rc12</Version>
-    <AssemblyVersion>1.6.0.0</AssemblyVersion>
-    <FileVersion>1.6.0.0</FileVersion>
+    <Version>1.6.1-rc13</Version>
+    <AssemblyVersion>1.6.1.0</AssemblyVersion>
+    <FileVersion>1.6.1.0</FileVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
@@ -26,14 +26,29 @@
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
   </ItemGroup>
+  <Target Name="BuildVirtualCameraComHost" BeforeTargets="CopyVirtualCameraComHost">
+    <MSBuild Projects="..\Voce.VirtualCamera.Source\Voce.VirtualCamera.Source.csproj"
+             Targets="Restore;Build"
+             Properties="Configuration=$(Configuration);Platform=x64"
+             RemoveProperties="RuntimeIdentifier;RuntimeIdentifiers;SelfContained;PublishDir;PublishSingleFile;PublishReadyToRun;PublishTrimmed" />
+  </Target>
   <Target Name="CopyVirtualCameraComHost" AfterTargets="Build;Publish">
     <PropertyGroup>
       <VcamSourceDir>..\Voce.VirtualCamera.Source\bin\x64\$(Configuration)\net10.0-windows10.0.26100.0</VcamSourceDir>
     </PropertyGroup>
-    <ItemGroup Condition="Exists('$(VcamSourceDir)\Voce.VirtualCamera.Source.comhost.dll')">
-      <VcamArtifacts Include="$(VcamSourceDir)\Voce.VirtualCamera.Source.comhost.dll;$(VcamSourceDir)\Voce.VirtualCamera.Source.dll;$(VcamSourceDir)\Voce.VirtualCamera.Source.runtimeconfig.json;$(VcamSourceDir)\Voce.VirtualCamera.Source.deps.json" />
+    <ItemGroup>
+      <VcamArtifacts Include="$(VcamSourceDir)\Voce.VirtualCamera.Source.comhost.dll" />
+      <VcamArtifacts Include="$(VcamSourceDir)\Voce.VirtualCamera.Source.dll" />
+      <VcamArtifacts Include="$(VcamSourceDir)\Voce.VirtualCamera.Source.runtimeconfig.json" />
+      <VcamArtifacts Include="$(VcamSourceDir)\Voce.VirtualCamera.Source.deps.json" />
     </ItemGroup>
-    <Copy SourceFiles="@(VcamArtifacts)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" Condition="@(VcamArtifacts) != ''" />
-    <Copy SourceFiles="@(VcamArtifacts)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" Condition="'$(PublishDir)' != '' And @(VcamArtifacts) != ''" />
+    <Error Condition="!Exists('$(VcamSourceDir)\Voce.VirtualCamera.Source.comhost.dll')"
+           Text="COM host Voce.VirtualCamera.Source non trovato dopo la build in $(VcamSourceDir). Verifica il progetto VirtualCamera.Source e la piattaforma x64." />
+    <Copy SourceFiles="@(VcamArtifacts)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+    <Error Condition="!Exists('$(OutDir)Voce.VirtualCamera.Source.comhost.dll')"
+           Text="COM host Voce.VirtualCamera.Source non copiato in $(OutDir)." />
+    <Copy SourceFiles="@(VcamArtifacts)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" Condition="'$(PublishDir)' != ''" />
+    <Error Condition="'$(PublishDir)' != '' And !Exists('$(PublishDir)Voce.VirtualCamera.Source.comhost.dll')"
+           Text="COM host Voce.VirtualCamera.Source non copiato nel publish $(PublishDir)." />
   </Target>
 </Project>

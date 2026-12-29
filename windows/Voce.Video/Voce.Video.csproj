@@ -9,9 +9,13 @@
     <PackageReference Include="DirectNCore" Version="1.18.0" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\native\x64\oapv.dll" Link="oapv.dll">
+    <None Include="$(VoceNativeDir)\oapv.dll" Link="oapv.dll" Condition="Exists('$(VoceNativeDir)\oapv.dll')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>
   </ItemGroup>
+  <Target Name="ValidateVoceNativeOapv" BeforeTargets="BeforeBuild;BeforePublish">
+    <Error Condition="!Exists('$(VoceNativeDir)\oapv.dll')"
+           Text="oapv.dll non trovato in $(VoceNativeDir). Esegui 'just build-native' (richiede Visual Studio C++ Build Tools, CMake e Ninja) oppure passa -p:VoceNativeDir=..." />
+  </Target>
 </Project>

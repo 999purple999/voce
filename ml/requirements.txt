@@ -1,0 +1,6 @@
+# Python 3.12 environment for the reproducible RNNoise export scripts in ml/.
+# Install separately from requirements-tools.txt (e.g. python -m venv ml/.venv).
+ai-edge-litert==2.5.0
+flatbuffers==26.12.11
+numpy==2.2.6
+torch==2.16.0

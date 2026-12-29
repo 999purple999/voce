@@ -29,6 +29,9 @@ publish/
 TestResults/
 **/TestResults/
 windows/dist/
+artifacts/
+ml/.cache/
+ml/out/
 
 # Local environment / secrets
 local.properties

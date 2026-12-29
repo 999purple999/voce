@@ -8,9 +8,13 @@
     <PackageReference Include="NAudio" Version="3.4.0" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\native\x64\opus.dll" Link="opus.dll">
+    <None Include="$(VoceNativeDir)\opus.dll" Link="opus.dll" Condition="Exists('$(VoceNativeDir)\opus.dll')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>
   </ItemGroup>
+  <Target Name="ValidateVoceNativeOpus" BeforeTargets="BeforeBuild;BeforePublish">
+    <Error Condition="!Exists('$(VoceNativeDir)\opus.dll')"
+           Text="opus.dll non trovato in $(VoceNativeDir). Esegui 'just build-native' (richiede Visual Studio C++ Build Tools, CMake e Ninja) oppure passa -p:VoceNativeDir=..." />
+  </Target>
 </Project>

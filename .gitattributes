@@ -1,0 +1,11 @@
+# Keep generated 3D LUTs byte-identical across platforms: catalog.json hashes LF content.
+windows/Assets/Luts/*.cube text eol=lf
+
+# Gradle launcher scripts need platform-native line endings.
+gradlew text eol=lf
+gradlew.bat text eol=crlf
+
+# Shell/PowerShell helpers: normalise only launcher/Unix scripts where irrelevant to hashes.
+android/gradlew text eol=lf
+*.sh text eol=lf
+*.ps1 text eol=crlf

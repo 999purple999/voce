@@ -70,6 +70,7 @@ public sealed class Rc10VideoSmoothnessTests
     }
 
     [Fact]
+    [Trait("Category", "Performance")]
     public void Hlg10_Fused1080p_CpuAndGpuBypass_AreFast()
     {
         const int w = 1920;
@@ -97,7 +98,7 @@ public sealed class Rc10VideoSmoothnessTests
             swCpu.Stop();
             if (swCpu.Elapsed.TotalMilliseconds < cpuBestMs) cpuBestMs = swCpu.Elapsed.TotalMilliseconds;
         }
-        Assert.True(cpuBestMs < 35.0, $"CPU HLG fuso troppo lento (best-of-5): {cpuBestMs:0.00} ms");
+        // Il dettaglio ambiente rende il benchmark interpretabile anche in CI isolata.
 
         // GPU P010 HLG bypass (percorso usato da VoceSessionManager quando LUT è off)
         using var gpu = new GpuColorPipeline(allowWarpFallback: false);
@@ -113,6 +114,11 @@ public sealed class Rc10VideoSmoothnessTests
             swGpu.Stop();
             if (swGpu.Elapsed.TotalMilliseconds < gpuBestMs) gpuBestMs = swGpu.Elapsed.TotalMilliseconds;
         }
+        Console.WriteLine(
+            $"PERF HLG 1080p best-of-{iters}: cpu={cpuBestMs:0.00} ms, gpu={gpuBestMs:0.00} ms, " +
+            $"adapter={gpu.AdapterName}, cpus={Environment.ProcessorCount}, os={Environment.OSVersion}, " +
+            $"runtime={System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription}");
+        Assert.True(cpuBestMs < 35.0, $"CPU HLG fuso troppo lento (best-of-5): {cpuBestMs:0.00} ms");
         Assert.True(gpuBestMs < 15.0, $"GPU P010 HLG bypass troppo lento (best-of-5): {gpuBestMs:0.00} ms (su {gpu.AdapterName})");
     }
 

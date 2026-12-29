@@ -11,9 +11,9 @@ android {
         applicationId = "com.voce.mic"
         minSdk = 37
         targetSdk = 37
-        versionCode = 11
-        versionName = "1.6.0-rc12"
-        buildConfigField("String", "BUILD_ID", "\"20261227-rc12\"")
+        versionCode = 12
+        versionName = "1.6.1-rc13"
+        buildConfigField("String", "BUILD_ID", "\"20261229-rc13\"")
         buildConfigField("String", "PROTOCOL_VERSION", "\"voce-v2\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
