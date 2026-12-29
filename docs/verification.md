@@ -13,8 +13,8 @@ Nessun IP privato, seriale ADB, segreto, QR o audio personale è incluso in ques
 | Benchmark Windows isolato | `just test-perf` | **1/1** passato su RTX 5080 Laptop: HLG smoothness CPU ≈ 11,74 ms / GPU ≈ 1,97 ms; eseguito separatamente per evitare contenzione CPU. | superato |
 | Test unitari Android | `just test-android` | **47 test** in **18 suite** (XML Gradle), **0 failure**; include `ContrastVerificationTest` sui token di fallback WCAG AA. | superato |
 | Export e runtime modelli | `just download-models`, `just export-models`, `just test-models` | 3 modelli LiteRT verificati per SHA-256/dimensione; export da archivio ufficiale `rnnoise_data-0a8755f8…` confrontato con `ml/model_manifest.json`; smoke test CPU LiteRT con 6 input / 7 output per FP32, FP16 e INT8. **NPU non coperta da questo test host.** | superato (CPU/export) |
-| APK Android | `just build-android` | Build debug con asset generati da `ml/runtime/models` (un solo bootstrap runtime); 3 asset `assets/models/rnnoise_*.tflite` nell'APK con hash del manifest; APK copiato in `artifacts/android/Voce-debug.apk` (196.846.687 byte, SHA-256 `c8b750f431df66dfd4f742d517e3ea662f5347054eb87cfd6f9fd45108b28439`). | superato |
-| Packaging Windows | `just package-windows` | Publish `win-x64` includes COM host `Voce.VirtualCamera.Source.comhost.dll`; MSIX `1.6.1.0` generato in `windows/dist/Voce.Desktop.msix` (27.967.847 byte, SHA-256 `7210f676a02083e12bc9eed0e964865547b215ee602c7b48f4f159c94e551f32`); manifest publish (55 file) in `artifacts/windows/publish-manifest.json`. MSIX non firmato. | superato |
+| APK Android | `just build-android` | Build debug con asset generati da `ml/runtime/models` (un solo bootstrap runtime); 3 asset `assets/models/rnnoise_*.tflite` nell'APK con hash del manifest; APK copiato in `artifacts/android/Voce-debug.apk`; nel clone pulito: 196.870.139 byte, SHA-256 `cd7b126608358e439eec1c8e3dd31646f738933d51717a41f3df14cc81bc6746` (hash debug non riproducibile bit-a-bit tra build). | superato |
+| Packaging Windows | `just package-windows` | Publish `win-x64` includes COM host `Voce.VirtualCamera.Source.comhost.dll`; MSIX `1.6.1.0` generato in `windows/dist/Voce.Desktop.msix`; nel clone pulito: 27.967.315 byte, SHA-256 `f9a7d29b88fe20271535ca1fb72ca6b1660c5980c9e93f5764192f274ee92657`; manifest publish (55 file) in `artifacts/windows/publish-manifest.json`. MSIX non firmato. | superato |
 | REUSE 3.3 | `just lint-license` (`python -m reuse lint`) | `reuse` 6.0.0: **0** licenze mancanti/invalide, **304/304 file** con copyright e licenza (5 identificatori: GPL-3.0-or-later, BSD-3-Clause, CC0-1.0, Apache-2.0, LicenseRef-Voce-RNNoise-Weights-Pending). | superato |
 | Contratti piattaforma | `just test-windows` + build `Voce.Platform`/`Voce.Linux.PipeWire` | `net10.0` senza API Windows; 3 test simulati audio/video/segreti/hotspot. | superato (simulato) |
 | Prototipo Avalonia | `dotnet build prototypes/avalonia-shell -c Release` | Compila con Avalonia 12.2.2, 0 warning / 0 error; shell Studio/Dispositivi/Opzioni con stato simulato, esclusa da soluzione e CI. | superato (prototipo) |
@@ -23,12 +23,30 @@ Nessun IP privato, seriale ADB, segreto, QR o audio personale è incluso in ques
 
 ## 2. Prova clone ricorsivo in percorso con spazi (`core.autocrlf=true`)
 
-Procedura: clone del branch remoto in una directory con spazi, `core.autocrlf=true`, verifica
-`just test-windows` / `just build-android` / `just lint-license`. L'esito effettivo e gli
-eventuali errori di trasporto Git sono riportati nel commento/PR di consegna e aggiornati
-qui dopo l'esecuzione. In caso di fallimento del trasporto Git (rete), viene registrato
-l'errore e la stessa commit viene verificata da un albero esportato pulito + archivi dei
-sottomoduli fissati.
+Procedura: clone ricorsivo del branch in una directory con spazi, `core.autocrlf=true`,
+poi `just bootstrap`, `just lint-license`, `just test-windows`, `just build-android`,
+`just test-android` e `just package-windows`.
+
+- **Clone locale ricorsivo (same transport, commit `eb95a58`):** directory
+  `C:\Users\franc\AppData\Local\Temp\opencode\local clone check\VOCE Local Clone`,
+  `core.autocrlf=true`, sottomoduli `openapv` (`c1d5c27`) e `opus` (`ddbe483`) inizializzati
+  dal repository locale. Esiti: `just bootstrap` OK; `just lint-license` **259/259** file;
+  `just test-windows` **121/121** (incluso hash LUT con `core.autocrlf=true`, verificato
+  anche con `git check-attr` su `windows/Assets/Luts/*.cube` ? `eol=lf`);
+  `just build-android` OK; `just test-android` **47/47** in 18 suite;
+  `just package-windows` OK (MSIX 1.6.1.0, pubblicazione 55 file, COM host incluso).
+- **Tentativo di clone remoto diretto (fallito per trasporto Git):**
+  `git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/999purple999/voce.git`
+  in `...\voce clone check\VOCE Studio Clone` (percorso con spazi, `core.autocrlf=true`).
+  Il repository principale ? stato clonato, ma il fetch del sottomodulo `openapv` via rete
+  GitHub ? fallito con `fatal: early EOF` dopo **475,2 s** (retry automatico bloccato da
+  lock residuo; anche il tentativo baseline aveva avuto `early EOF` dopo ~343 s). Errore di
+  trasporto registrato; nessun errore di build del progetto.
+- **Verifica da albero esportato pulito:** `git archive` della commit `eb95a58` + `git archive`
+  dei sottomoduli ai commit fissati, in `...\export check\VOCE Export Tree` (percorso con
+  spazi, `core.autocrlf=true`, metadati Git reinizializzati per `scripts/build_native.ps1`).
+  Esiti: `just lint-license` **259/259**, `just test-windows` **121/121** con build nativa
+  fresca dei sottomoduli e test hash LUT superato.
 
 ## 3. Verifiche fisiche e manuali (non dichiarate come eseguite in questa review)
 
