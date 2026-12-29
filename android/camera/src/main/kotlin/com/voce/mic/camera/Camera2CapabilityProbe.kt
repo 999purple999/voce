@@ -49,7 +49,7 @@ data class CameraLensCapability(
 
 /**
  * Probe completa delle capacità Camera2 (ID logici e fisici, timestamp source, profili HDR/HLG10,
- * esposizione manuale, ottiche) serializzabile in docs/capacita-video.json.
+ * esposizione manuale, ottiche) serializzabile come report di capability del dispositivo.
  */
 object Camera2CapabilityProbe {
 

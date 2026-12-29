@@ -70,3 +70,7 @@ measure-latency *args:
 
 lint-license:
     @{{py}} -m reuse lint
+
+# Explicit publication of docs/wiki/*.md (requires the GitHub Wiki to have a first page).
+publish-wiki:
+    @{{py}} scripts/publish_wiki.py

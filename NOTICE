@@ -6,7 +6,7 @@ This software is licensed under the GNU General Public License v3.0 or later
 described in LICENSE-EXCEPTIONS.md.
 
 See LICENSE for the full text of the GNU General Public License v3.0.
-See docs/licenze.md for additional Italian-language licensing documentation.
+See docs/license-matrix.md for additional Italian-language licensing documentation.
 
 ==============================================================================
 Third-Party Components and Attributions
@@ -101,7 +101,7 @@ Third-Party Components and Attributions
 - Xiph RNNoise (architecture and exported LiteRT models staged from ml/runtime/models/ into generated Android assets)
   Upstream archive SHA-256: 0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37
   License: BSD-3-Clause (source code); weight archive and exported TFLite redistribution terms are still
-  pending maintainer verification. See ml/model_manifest.json and docs/licenze.md.
+  pending maintainer verification. See ml/model_manifest.json and docs/license-matrix.md.
   Source: https://github.com/xiph/rnnoise
 
 - VOCE Creative 3D LUTs (windows/Assets/Luts/*.cube, 8 x 65^3 Iridas .cube)

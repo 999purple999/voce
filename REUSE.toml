@@ -8,6 +8,7 @@ SPDX-PackageComment = "GPL-3.0-or-later with the GPLv3 Section 7 additional perm
 [[annotations]]
 path = [
   "README.md",
+  "CONTRIBUTING.md",
   "LICENSE-EXCEPTIONS.md",
   "NOTICE",
   "justfile",
@@ -17,6 +18,7 @@ path = [
   ".github/**",
   "requirements-tools.txt",
   "scripts/**",
+  "prototypes/**",
   "docs/**",
   "android/app/build.gradle.kts",
   "android/app/proguard-rules.pro",

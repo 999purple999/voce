@@ -4,7 +4,7 @@
   "checkpoint_file": "rnnoise10Ga_12.pth",
   "checkpoint_epoch": 12,
   "checkpoint_loss": 0.039594510221779344,
-  "license": "BSD-3-Clause (RNNoise source/architecture); weight archive redistribution terms to verify - see docs/licenze.md",
+  "license": "BSD-3-Clause (RNNoise source/architecture); weight archive redistribution terms to verify - see docs/license-matrix.md",
   "inputs": [
     {
       "name": "features",
